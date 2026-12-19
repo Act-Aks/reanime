@@ -56,7 +56,7 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.config.outputs.java_version }}
       - name: Set up Android command-line tools and accept SDK licenses
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           # v3 defaults to "tools platform-tools"; the legacy tools package is obsolete.
           packages: platform-tools
