@@ -7,6 +7,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(libs.ksoup)
     implementation(libs.coroutines.core)
+    implementation(libs.koin.core)
 }
 
 tasks.register<JavaExec>("probeCatalogue") {

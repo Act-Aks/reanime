@@ -1,9 +1,6 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.domain.model.catalogue.CatalogueError
-import com.reanime.core.domain.model.catalogue.CatalogueHome
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
-import com.reanime.core.domain.model.catalogue.CatalogueSectionKind
 import com.reanime.core.domain.result.Result
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,9 +11,9 @@ class ReAnimeHomeParserTest {
 
     @Test
     fun `semantic sections parse without styles or executing scripts`() {
-        val result = parser.parse(homeFixture(), CatalogueMirror.CZ) as Result.Success<CatalogueHome>
+        val result = parser.parse(homeFixture(), CatalogueMirror.CZ) as Result.Success<ReAnimeHome>
 
-        assertEquals(CatalogueSectionKind.entries, result.data.sections.map { it.kind })
+        assertEquals(ReAnimeSectionKind.entries, result.data.sections.map { it.kind })
         val first = result.data.sections.first().anime.single()
         assertEquals("moon-garden-abc123", first.id)
         assertEquals("Moon & Garden", first.title)
@@ -33,7 +30,7 @@ class ReAnimeHomeParserTest {
     @Test
     fun `unrecognized layout is not misreported as an empty catalogue`() {
         assertEquals(
-            Result.Failure(CatalogueError.LAYOUT_CHANGED),
+            Result.Failure(ReAnimeSourceError.LAYOUT_CHANGED),
             parser.parse("<main><section><h2>Changed</h2></section></main>", CatalogueMirror.CZ)
         )
     }
@@ -41,7 +38,7 @@ class ReAnimeHomeParserTest {
     @Test
     fun `challenge page is reported rather than executed`() {
         assertEquals(
-            Result.Failure(CatalogueError.ACCESS_BLOCKED),
+            Result.Failure(ReAnimeSourceError.ACCESS_BLOCKED),
             parser.parse("<html><title>Just a moment...</title></html>", CatalogueMirror.CZ)
         )
     }

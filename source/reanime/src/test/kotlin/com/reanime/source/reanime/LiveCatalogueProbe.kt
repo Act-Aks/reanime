@@ -2,16 +2,20 @@ package com.reanime.source.reanime
 
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.core.domain.result.Result
-import com.reanime.core.network.KtorNetworkClient
-import com.reanime.core.network.createHttpClient
+import com.reanime.core.network.di.networkModule
+import com.reanime.source.reanime.di.reAnimeSourceModule
 import kotlinx.coroutines.runBlocking
+import org.koin.dsl.koinApplication
 
 // Invoked explicitly with :source:reanime:probeCatalogue, not by JUnit or CI.
 object LiveCatalogueProbe {
     @JvmStatic
     fun main(args: Array<String>) = runBlocking {
-        createHttpClient("ReAnime catalogue integration probe").use { client ->
-            when (val result = ReAnimeCatalogueSource(KtorNetworkClient(client)).home(CatalogueMirror.CZ)) {
+        val application = koinApplication {
+            modules(networkModule("ReAnime catalogue integration probe"), reAnimeSourceModule)
+        }
+        try {
+            when (val result = application.koin.get<CataloguePageSource>().home(CatalogueMirror.CZ)) {
                 is Result.Success -> println(
                     "Catalogue fetched: ${result.data.sections.size} sections, " +
                         "${result.data.sections.sumOf { it.anime.size }} cards."
@@ -22,6 +26,8 @@ object LiveCatalogueProbe {
                     error("Native catalogue probe did not succeed")
                 }
             }
+        } finally {
+            application.close()
         }
     }
 }

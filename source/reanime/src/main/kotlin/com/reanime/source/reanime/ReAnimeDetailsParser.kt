@@ -1,41 +1,37 @@
 package com.reanime.source.reanime
 
 import com.fleeksoft.ksoup.Ksoup
-import com.reanime.core.domain.model.anime.AnimeDetails
-import com.reanime.core.domain.model.anime.AnimeFact
-import com.reanime.core.domain.model.anime.AnimeRequest
-import com.reanime.core.domain.model.anime.DetailsError
-import com.reanime.core.domain.model.catalogue.AnimeSummary
 import com.reanime.core.domain.result.Result
-import kotlinx.collections.immutable.toPersistentList
 
-class ReAnimeDetailsParser {
-    fun parse(html: String, request: AnimeRequest): Result<AnimeDetails, DetailsError> {
+internal class ReAnimeDetailsParser {
+    fun parse(html: String, request: ReAnimeRequest): Result<ReAnimeDetails, ReAnimeSourceError> {
         val document = Ksoup.parse(html)
         val title = document.selectFirst("main h1[data-anime-title]")
         val canonical = document.selectFirst("link[rel=canonical]")?.attr("href")
         return when {
-            document.isAccessChallenge() -> Result.Failure(DetailsError.ACCESS_BLOCKED)
+            document.isAccessChallenge() -> Result.Failure(ReAnimeSourceError.ACCESS_BLOCKED)
 
-            title == null || title.text().isBlank() || canonical == null -> Result.Failure(DetailsError.LAYOUT_CHANGED)
+            title == null || title.text().isBlank() || canonical == null -> Result.Failure(
+                ReAnimeSourceError.LAYOUT_CHANGED
+            )
 
             ReAnimeLinks.animeId(canonical, request.mirror) != request.animeId ->
-                Result.Failure(DetailsError.IDENTITY_MISMATCH)
+                Result.Failure(ReAnimeSourceError.IDENTITY_MISMATCH)
 
             else -> {
                 val facts = document.select("main p").mapNotNull { label ->
                     val name = label.text()
                     val value = label.parent()?.children()?.firstOrNull { it.tagName() == "span" }?.text()
-                    if (name in FACT_LABELS && !value.isNullOrBlank()) AnimeFact(name, value) else null
-                }.distinctBy { it.label }.toPersistentList()
+                    if (name in FACT_LABELS && !value.isNullOrBlank()) ReAnimeFact(name, value) else null
+                }.distinctBy { it.label }
                 val genres = document.select("main a[href]")
                     .filter { it.attr("href").startsWith("/search?genre=") }
-                    .map { it.text() }.filter(String::isNotBlank).distinct().toPersistentList()
+                    .map { it.text() }.filter(String::isNotBlank).distinct()
                 val poster = document.selectFirst("meta[property=og:image]")?.attr("content")
                     ?.let(ReAnimeLinks::posterUrl)
                 Result.Success(
-                    AnimeDetails(
-                        anime = AnimeSummary(request.animeId, title.text(), poster),
+                    ReAnimeDetails(
+                        anime = ReAnimeCard(request.animeId, title.text(), poster),
                         alternativeTitle = document.selectFirst("main h2[data-anime-title]")?.text(),
                         synopsis = title.parent()?.parent()?.takeIf { it.closest("main") != null }
                             ?.selectFirst("p")?.text()?.takeIf(String::isNotBlank),
