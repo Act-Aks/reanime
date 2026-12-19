@@ -51,7 +51,7 @@ jobs:
         id: config
         run: python3 .github/scripts/ci_config.py
       - name: Install JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ steps.config.outputs.java_version }}
