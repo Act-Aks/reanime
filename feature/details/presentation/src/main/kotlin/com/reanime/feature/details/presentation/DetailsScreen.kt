@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,9 +15,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +34,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.reanime.core.designsystem.LoadingBar
+import com.reanime.core.designsystem.LoadingMotion
+import com.reanime.core.designsystem.LoadingRegion
+import com.reanime.core.designsystem.LoadingSkeleton
+import com.reanime.core.designsystem.ReAnimeSpacing
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.feature.details.domain.AnimeDetails
 import com.reanime.feature.details.domain.AnimeRequest
@@ -68,25 +73,25 @@ internal fun DetailsScreen(
     onBack: () -> Unit
 ) {
     Scaffold { contentPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item(key = "navigation") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-                    TextButton(onClick = { onAction(DetailsScreenAction.Refresh) }, enabled = !state.isLoading) {
-                        Text(stringResource(R.string.refresh))
+        LoadingMotion(state.isLoading) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
+                contentPadding = PaddingValues(ReAnimeSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.large)
+            ) {
+                item(key = "navigation") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+                        TextButton(onClick = { onAction(DetailsScreenAction.Refresh) }, enabled = !state.isLoading) {
+                            Text(stringResource(R.string.refresh))
+                        }
                     }
                 }
+                item(key = "source") { Text(sourceHost, style = MaterialTheme.typography.labelMedium) }
+                item(key = "metadata-notice") { Text(stringResource(R.string.metadata_notice)) }
+                detailsContent(state, onAction)
+                episodeContent(state, onAction)
             }
-            item(key = "source") { Text(sourceHost, style = MaterialTheme.typography.labelMedium) }
-            item(key = "metadata-notice") { Text(stringResource(R.string.metadata_notice)) }
-            detailsContent(state, onAction)
-            episodeContent(state, onAction)
         }
     }
 }
@@ -94,8 +99,14 @@ internal fun DetailsScreen(
 private fun LazyListScope.detailsContent(state: DetailsScreenState, onAction: (DetailsScreenAction) -> Unit) {
     when (val details = state.details) {
         DetailsContentState.Loading -> item(key = "details-loading") {
-            CircularProgressIndicator()
-            Text(stringResource(R.string.loading_details))
+            LoadingRegion(stringResource(R.string.loading_details)) {
+                Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium)) {
+                    LoadingSkeleton(Modifier.width(PosterWidth).aspectRatio(POSTER_RATIO))
+                    LoadingSkeleton(Modifier.fillMaxWidth(TITLE_PLACEHOLDER_WIDTH).height(28.dp))
+                    LoadingSkeleton(Modifier.fillMaxWidth().height(14.dp))
+                    LoadingSkeleton(Modifier.fillMaxWidth(SYNOPSIS_PLACEHOLDER_WIDTH).height(14.dp))
+                }
+            }
         }
 
         is DetailsContentState.Error -> item(key = "details-error") {
@@ -105,7 +116,7 @@ private fun LazyListScope.detailsContent(state: DetailsScreenState, onAction: (D
         is DetailsContentState.Content -> {
             if (details.refreshing) {
                 item(key = "details-refreshing") {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    LoadingBar(stringResource(R.string.refreshing_details), Modifier.fillMaxWidth())
                 }
             }
             details.refreshError?.let { error ->
@@ -120,15 +131,16 @@ private fun LazyListScope.detailsContent(state: DetailsScreenState, onAction: (D
 
 @Composable
 private fun AnimeMetadata(details: AnimeDetails, expanded: Boolean, onAction: (DetailsScreenAction) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium)) {
         details.anime.posterUrl?.let { poster ->
             AsyncImage(
                 model = poster,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .width(144.dp)
+                    .width(PosterWidth)
                     .aspectRatio(POSTER_RATIO)
+                    .clip(MaterialTheme.shapes.medium)
             )
         }
         Text(
@@ -172,8 +184,11 @@ private fun LazyListScope.episodeContent(state: DetailsScreenState, onAction: (D
     }
     when (val episodes = state.episodes) {
         EpisodesContentState.Loading -> item(key = "episodes-loading") {
-            CircularProgressIndicator()
-            Text(stringResource(R.string.loading_episodes))
+            LoadingRegion(stringResource(R.string.loading_episodes)) {
+                Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.large)) {
+                    repeat(EPISODE_PLACEHOLDER_COUNT) { LoadingSkeleton(Modifier.fillMaxWidth().height(76.dp)) }
+                }
+            }
         }
 
         is EpisodesContentState.Error -> item(key = "episodes-error") {
@@ -183,7 +198,7 @@ private fun LazyListScope.episodeContent(state: DetailsScreenState, onAction: (D
         is EpisodesContentState.Content -> {
             if (episodes.refreshing) {
                 item(key = "episodes-refreshing") {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    LoadingBar(stringResource(R.string.refreshing_episodes), Modifier.fillMaxWidth())
                 }
             }
             episodes.refreshError?.let { error ->
@@ -275,4 +290,8 @@ private fun EpisodeCard(episode: Episode, expanded: Boolean, onClick: () -> Unit
     }
 }
 
-private const val POSTER_RATIO = 0.75f
+private val PosterWidth = 144.dp
+private const val POSTER_RATIO = 2f / 3f
+private const val TITLE_PLACEHOLDER_WIDTH = 0.74f
+private const val SYNOPSIS_PLACEHOLDER_WIDTH = 0.82f
+private const val EPISODE_PLACEHOLDER_COUNT = 3

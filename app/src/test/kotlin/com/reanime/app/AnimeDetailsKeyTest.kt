@@ -2,6 +2,8 @@ package com.reanime.app
 
 import androidx.navigation3.runtime.NavKey
 import com.reanime.app.navigation.About
+import com.reanime.app.navigation.LibraryLanding
+import com.reanime.app.navigation.SearchLanding
 import com.reanime.app.navigation.appSavedStateConfiguration
 import com.reanime.app.navigation.openFromHome
 import com.reanime.app.navigation.popDestination
@@ -9,6 +11,7 @@ import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.feature.details.domain.AnimeRequest
 import com.reanime.feature.details.presentation.navigation.AnimeDetailsKey
 import com.reanime.feature.home.presentation.navigation.HomeKey
+import com.reanime.feature.settings.presentation.navigation.SettingsKey
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -21,7 +24,7 @@ class AnimeDetailsKeyTest {
     @Test
     fun `typed destination restores its anime and mirror identifiers`() {
         val key = AnimeDetailsKey("moon-garden-abc123", "BZ")
-        val keys = listOf(HomeKey, About, key)
+        val keys = listOf(HomeKey, SearchLanding, LibraryLanding, SettingsKey, About, key)
         val serializer = ListSerializer(PolymorphicSerializer(NavKey::class))
         val json = Json { serializersModule = appSavedStateConfiguration.serializersModule }
         val restored = json.decodeFromString(serializer, json.encodeToString(serializer, keys))

@@ -11,28 +11,6 @@ import org.junit.Test
 
 class HomeReducerTest {
     @Test
-    fun `technical details start hidden`() {
-        assertFalse(HomeScreenState().showTechnicalDetails)
-    }
-
-    @Test
-    fun `toggle creates new state without changing the old state`() {
-        val original = HomeScreenState()
-        val next = reduce(original, HomeChange.ToggleTechnicalDetails)
-        assertFalse(original.showTechnicalDetails)
-        assertTrue(next.showTechnicalDetails)
-    }
-
-    @Test
-    fun `two toggles restore the initial state`() {
-        val original = HomeScreenState()
-        assertEquals(
-            original,
-            reduce(reduce(original, HomeChange.ToggleTechnicalDetails), HomeChange.ToggleTechnicalDetails)
-        )
-    }
-
-    @Test
     fun `refresh retains visible data and failure ends the progress indicator`() {
         val content = HomeCatalogueState.Content(CatalogueHome(persistentListOf()))
         val original = HomeScreenState(catalogue = content)

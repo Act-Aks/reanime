@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import com.reanime.core.domain.model.catalogue.AnimeSummary
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueMirrorPreference
 import com.reanime.core.domain.result.Result
 import com.reanime.core.network.NetworkClient
 import com.reanime.core.network.di.artworkClientQualifier
@@ -21,6 +22,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -62,7 +64,11 @@ class AppModulesTest {
             modules(appModules("ReAnime-test"))
             modules(
                 module {
-                    single { SavedStateHandle() }
+                    single<CatalogueMirrorPreference> {
+                        object : CatalogueMirrorPreference {
+                            override val mirror = flowOf(CatalogueMirror.CZ)
+                        }
+                    }
                     single<NetworkClient> {
                         transportResolutions++
                         NetworkClient { Result.Success(HOME_HTML) }

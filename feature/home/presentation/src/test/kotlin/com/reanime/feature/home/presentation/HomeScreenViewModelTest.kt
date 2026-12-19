@@ -1,8 +1,8 @@
 package com.reanime.feature.home.presentation
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueMirrorPreference
 import com.reanime.core.domain.result.Result
 import com.reanime.feature.home.domain.CatalogueError
 import com.reanime.feature.home.domain.CatalogueHome
@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -21,8 +22,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -51,17 +50,24 @@ class HomeScreenViewModelTest {
     }
 
     @Test
-    fun `technical details and selected mirror restore from saved inputs`() = runTest {
-        val handle = SavedStateHandle()
-        val first = create(handle)
-        first.onAction(HomeScreenAction.ToggleTechnicalDetails)
-        first.onAction(HomeScreenAction.SelectMirror(CatalogueMirror.BZ))
-        val restored = create(handle)
+    fun `initial load waits for the stored mirror and switches when the preference changes`() = runTest {
+        val preference = MutableStateFlow<CatalogueMirror?>(CatalogueMirror.BZ)
+        val mirrors = mutableListOf<CatalogueMirror>()
+        val viewModel = create(
+            preference = preference,
+            repository = repository { mirror, _ ->
+                mirrors += mirror
+                Result.Success(home)
+            }
+        )
         advanceUntilIdle()
-        assertEquals(CatalogueMirror.BZ, restored.state.value.mirror)
-        assertTrue(restored.state.value.showTechnicalDetails)
-        restored.onAction(HomeScreenAction.ToggleTechnicalDetails)
-        assertFalse(restored.state.value.showTechnicalDetails)
+        assertEquals(listOf(CatalogueMirror.BZ), mirrors)
+        assertEquals(CatalogueMirror.BZ, viewModel.state.value.mirror)
+
+        preference.value = CatalogueMirror.WTF
+        advanceUntilIdle()
+        assertEquals(listOf(CatalogueMirror.BZ, CatalogueMirror.WTF), mirrors)
+        assertEquals(CatalogueMirror.WTF, viewModel.state.value.mirror)
     }
 
     @Test
@@ -108,9 +114,14 @@ class HomeScreenViewModelTest {
     }
 
     private fun create(
-        handle: SavedStateHandle = SavedStateHandle(),
+        preference: MutableStateFlow<CatalogueMirror?> = MutableStateFlow(CatalogueMirror.CZ),
         repository: CatalogueRepository = repository { _, _ -> Result.Success(home) }
-    ): HomeScreenViewModel = HomeScreenViewModel(handle, repository).also { store.put("vm-${nextId++}", it) }
+    ): HomeScreenViewModel = HomeScreenViewModel(
+        repository,
+        object : CatalogueMirrorPreference {
+            override val mirror = preference
+        }
+    ).also { store.put("vm-${nextId++}", it) }
 
     private fun repository(
         load: suspend (CatalogueMirror, Boolean) -> Result<CatalogueHome, CatalogueError>

@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    api(libs.coroutines.core)
     api(libs.immutable)
 }

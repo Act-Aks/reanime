@@ -1,9 +1,9 @@
 package com.reanime.feature.home.presentation
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueMirrorPreference
 import com.reanime.core.domain.result.Result
 import com.reanime.feature.home.domain.CatalogueRepository
 import kotlinx.coroutines.Job
@@ -11,36 +11,27 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class HomeScreenViewModel(private val savedStateHandle: SavedStateHandle, private val repository: CatalogueRepository) :
+class HomeScreenViewModel(private val repository: CatalogueRepository, mirrorPreference: CatalogueMirrorPreference) :
     ViewModel() {
-    private val mutableState = MutableStateFlow(
-        HomeScreenState(
-            mirror = CatalogueMirror.entries.firstOrNull { it.name == savedStateHandle.get<String>(MIRROR_KEY) }
-                ?: CatalogueMirror.CZ,
-            showTechnicalDetails = savedStateHandle[DETAILS_KEY] ?: false
-        )
-    )
+    private val mutableState = MutableStateFlow(HomeScreenState())
     val state = mutableState.asStateFlow()
     private var request: Job? = null
     private var requestId = 0L
 
     init {
-        load(mutableState.value.mirror, refresh = false)
+        viewModelScope.launch {
+            mirrorPreference.mirror.collect { stored ->
+                val mirror = stored ?: state.value.mirror
+                if (request == null || mirror != state.value.mirror) load(mirror, refresh = false)
+            }
+        }
     }
 
     // Actions and state transitions are confined to the main thread.
     fun onAction(action: HomeScreenAction) {
         when (action) {
-            HomeScreenAction.Refresh, HomeScreenAction.Retry -> load(state.value.mirror, refresh = true)
-
-            is HomeScreenAction.SelectMirror -> if (action.mirror != state.value.mirror) {
-                savedStateHandle[MIRROR_KEY] = action.mirror.name
-                load(action.mirror, refresh = false)
-            }
-
-            HomeScreenAction.ToggleTechnicalDetails -> {
-                change(HomeChange.ToggleTechnicalDetails)
-                savedStateHandle[DETAILS_KEY] = state.value.showTechnicalDetails
+            HomeScreenAction.Refresh, HomeScreenAction.Retry -> {
+                if (request != null) load(state.value.mirror, refresh = true)
             }
         }
     }
@@ -62,10 +53,5 @@ class HomeScreenViewModel(private val savedStateHandle: SavedStateHandle, privat
 
     private fun change(change: HomeChange) {
         mutableState.value = reduce(mutableState.value, change)
-    }
-
-    private companion object {
-        const val DETAILS_KEY = "showTechnicalDetails"
-        const val MIRROR_KEY = "catalogueMirror"
     }
 }

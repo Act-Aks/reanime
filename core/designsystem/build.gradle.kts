@@ -6,5 +6,7 @@ plugins {
 android { namespace = "com.reanime.core.designsystem" }
 
 dependencies {
+    implementation(libs.compose.animation.core)
+    implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
 }

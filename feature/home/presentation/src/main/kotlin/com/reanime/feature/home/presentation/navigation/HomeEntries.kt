@@ -13,6 +13,6 @@ val homeRouteSerializers = SerializersModule {
     }
 }
 
-fun EntryProviderScope<NavKey>.homeEntries(onAbout: () -> Unit, onAnimeSelected: (String, CatalogueMirror) -> Unit) {
-    entry<HomeKey> { HomeRoute(onAbout, onAnimeSelected) }
+fun EntryProviderScope<NavKey>.homeEntries(onAnimeSelected: (String, CatalogueMirror) -> Unit) {
+    entry<HomeKey> { HomeRoute(onAnimeSelected) }
 }

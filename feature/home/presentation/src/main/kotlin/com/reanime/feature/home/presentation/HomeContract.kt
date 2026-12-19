@@ -6,8 +6,7 @@ import com.reanime.feature.home.domain.CatalogueHome
 
 data class HomeScreenState(
     val mirror: CatalogueMirror = CatalogueMirror.CZ,
-    val catalogue: HomeCatalogueState = HomeCatalogueState.Loading,
-    val showTechnicalDetails: Boolean = false
+    val catalogue: HomeCatalogueState = HomeCatalogueState.Loading
 )
 
 sealed interface HomeCatalogueState {
@@ -24,20 +23,15 @@ sealed interface HomeCatalogueState {
 sealed interface HomeScreenAction {
     data object Refresh : HomeScreenAction
     data object Retry : HomeScreenAction
-    data class SelectMirror(val mirror: CatalogueMirror) : HomeScreenAction
-    data object ToggleTechnicalDetails : HomeScreenAction
 }
 
 internal sealed interface HomeChange {
-    data object ToggleTechnicalDetails : HomeChange
     data class Loading(val mirror: CatalogueMirror) : HomeChange
     data class Loaded(val mirror: CatalogueMirror, val home: CatalogueHome) : HomeChange
     data class Failed(val mirror: CatalogueMirror, val error: CatalogueError) : HomeChange
 }
 
 internal fun reduce(state: HomeScreenState, change: HomeChange): HomeScreenState = when (change) {
-    HomeChange.ToggleTechnicalDetails -> state.copy(showTechnicalDetails = !state.showTechnicalDetails)
-
     is HomeChange.Loading -> {
         val content = state.catalogue as? HomeCatalogueState.Content
         state.copy(

@@ -154,7 +154,7 @@ The implemented modules are:
 
 ```text
 :app                     Application startup, production Koin graph, Navigation 3 root
-:core:domain             Shared Result/Error, anime card and mirror identities
+:core:domain             Shared Result/Error, anime card and mirror identities, mirror preference observation
 :core:network            NetworkClient, Ktor policy and lifecycle, catalogue/artwork bindings
 :core:designsystem       Theme tokens and reusable Compose components
 :source:reanime          Website endpoints, host allowlists, HTML parsers, source records
@@ -164,6 +164,9 @@ The implemented modules are:
 :feature:details:domain  Anime details and episode models, errors, and repository contracts
 :feature:details:data    Details and episode repository adapter and source mapping
 :feature:details:presentation  Details MVI, Compose, route key, serializers, and entries
+:feature:settings:domain  Settings repository and write errors
+:feature:settings:data    Preferences DataStore adapter and shared mirror binding
+:feature:settings:presentation  Settings MVI, Compose, route key, serializers, and entry
 build-logic/:convention  Included build for catalog-driven Gradle conventions
 ```
 
@@ -184,12 +187,12 @@ flowchart TD
 ```
 
 - Domain is Kotlin/JVM and contains no Android, storage, source, or DI implementation.
-  Data is Kotlin/JVM for the current features; presentation owns Android and Compose.
+  Catalogue data adapters are Kotlin/JVM; Settings data uses Android Preferences DataStore.
 - Features have no dependencies on one another. Shared core and source modules
   never depend on app or feature modules. `verifyModuleDependencies` checks declared
   project edges. Create the layer modules for new features when their work lands.
 - Home data keeps a monotonic-clock, five-minute per-mirror cache. A mutex serializes
-  fills; failures are not cached. Room and DataStore are not part of this slice.
+  fills; failures are not cached. Settings data stores the selected mirror in DataStore.
 
 ### Composition and client ownership
 
@@ -211,11 +214,18 @@ closing the graph closes its created clients and their engines.
 ### Navigation and feature entry points
 
 Feature presentation exposes typed keys, generated serializers, and entry registration.
-`ReAnimeNavigationRoot` owns one saveable back stack, one `NavDisplay`, and the
-saveable-state and ViewModel-store decorators. `AppSerializers` combines feature
-and app serializers for back-stack restoration; `ReAnimeEntries` connects callbacks.
-The app owns About, the shared back behavior, root protection, and rapid-tap guards.
-Independent tab stacks can be added when there are actual top-level tabs.
+`ReAnimeNavigationRoot` owns independent saveable stacks for Home, Search, Library,
+and Settings, with one `NavDisplay` and per-stack saveable-state and ViewModel-store
+decorators. `AppSerializers` combines feature and app serializers for restoration;
+`ReAnimeEntries` connects callbacks. Bottom tabs appear at each root. Back pops the
+active stack, returns from the other tab roots to Home, and exits from the Home root.
+Search and Library are app-owned landing screens until their features are implemented.
+
+The design system provides dark theme tokens and a shared loading wave. Five full-height
+columns, each about one fifth of the placeholder's width, brighten and fade in sequence.
+A single phase is read during drawing; each skeleton clips the wave to its shape.
+With animations disabled, placeholders stay static. Existing content stays visible
+during refresh, with a compact sweep bar and loading semantics.
 
 For example, Home reports an anime ID and mirror identity. The app pushes
 `AnimeDetailsKey`; its entry validates both values before resolving the entry-scoped
@@ -290,6 +300,11 @@ automatic fallback for safe requests only. Persist source IDs independently of
 the base URL, do not forward credentials between domains blindly, and distinguish
 domain/API/media-host failure. A remotely updated signed mirror registry is deferred.
 
+Settings persists the user-selected mirror; Home observes it through a read-only
+shared domain contract and cancels any superseded request. Already-open details use
+their route's fixed mirror. A local preference read failure preserves the current Home
+mirror (CZ on cold start), while Settings shows the read failure and retries locally.
+
 ### Details and episode-metadata slice
 
 - `AnimeRequest` contains the source anime ID and a fixed mirror enum. Details'
@@ -303,7 +318,7 @@ domain/API/media-host failure. A remotely updated signed mirror registry is defe
   contracts, implemented by `DefaultAnimeRepository` in Details data. The adapter
   does not cache metadata; each new details entry fetches two
   pages. ViewModel state retains results across rotation. Home's existing five-minute
-  cache remains unchanged; durable data still awaits Room/DataStore.
+  cache remains in memory; durable catalogue and library data still await Room.
 - The details source requests `/anime/{id}`; the episode source requests
   `/watch/{id}?ep=1` only to read server-rendered listing metadata. No player,
   JavaScript, embed, stream URL, or third-party media host is loaded/executed.
