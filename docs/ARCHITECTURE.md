@@ -568,11 +568,12 @@ Current workflow improvements:
 - A dependent Android job reads validated catalog values before Gradle setup;
   explicitly installs command-line tools/licenses and the canonical SDK package
   (`platforms;android-37.1`, not `platforms;android-37`).
-- Override `setup-android@v3`'s package list with `platform-tools`. Its default
-  `tools platform-tools` requests an obsolete `tools` package and caused GitHub
-  job `134816321387` to fail before Gradle. A workflow regression test guards the
-  explicit override; the compile platform is still installed in the next step.
-- CI installs a single JDK 17 from the validated version catalog setting.
+- Set `setup-android@v4`'s package list explicitly to `platform-tools`. The v3
+  default included the obsolete `tools` package and caused GitHub job
+  `134816321387` to fail before Gradle. A workflow regression test guards the
+  explicit package list; the compile platform is installed separately.
+- CI installs a single JDK 17 from the validated version catalog setting and
+  opts into `setup-java`'s Java compiler annotations.
 - Checksum-pinned wrapper distribution, wrapper-JAR validation, major-version action tags,
   read-only contents permission, and cache writes restricted to `main` pushes.
 - `verifyFoundation` checks every current Android module's debug unit-test task,
