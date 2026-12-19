@@ -220,6 +220,8 @@ and Settings, with one `NavDisplay` and per-stack saveable-state and ViewModel-s
 decorators. `AppSerializers` combines feature and app serializers for restoration;
 `ReAnimeEntries` connects callbacks. A floating translucent dock overlays root screens;
 their scroll content reserves clearance based on its measured height and system insets.
+An upward content drag slides the dock lower and narrows it into an icons-only bar;
+a downward drag restores labels. A spring moves the selection pill between tabs.
 Back pops the active stack, returns from the other tab roots to Home, and exits from
 the Home root. The Settings tab editor previews a draft before saving. Users can reorder
 every tab and hide Search or Library; Home and Settings are always available. Settings

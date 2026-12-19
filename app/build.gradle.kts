@@ -42,6 +42,7 @@ dependencies {
     testImplementation(projects.feature.home.domain)
     testImplementation(projects.feature.details.domain)
     implementation(libs.compose.material3)
+    implementation(libs.compose.animation.core)
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

@@ -13,9 +13,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -75,18 +79,38 @@ internal fun ReAnimeNavigationRoot(preferences: BottomTabPreference = koinInject
     // Keep Home behind the active tab so predictive back can reveal it from a tab root.
     val homeEntries = decorated.getValue(ReAnimeTab.HOME)
     val entries = if (activeTab == ReAnimeTab.HOME) homeEntries else homeEntries + decorated.getValue(activeTab)
+    DockedNavigationDisplay(entries, onBack, activeTab, visibleTabs, stacks.getValue(activeTab).size == 1) {
+        selectedTab = it
+    }
+}
+
+@Composable
+private fun DockedNavigationDisplay(
+    entries: List<NavEntry<NavKey>>,
+    onBack: () -> Unit,
+    activeTab: ReAnimeTab,
+    visibleTabs: List<ReAnimeTab>,
+    showDock: Boolean,
+    onSelect: (ReAnimeTab) -> Unit
+) {
+    val scrollThreshold = with(LocalDensity.current) { 24.dp.toPx() }
+    val dockScroll = remember(activeTab, showDock, scrollThreshold) { DockScrollState(scrollThreshold) }
     val systemBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (stacks.getValue(activeTab).size == 1) {
-                ReAnimeBottomBar(visibleTabs, activeTab) { selectedTab = it }
+            if (showDock) {
+                ReAnimeBottomBar(visibleTabs, activeTab, dockScroll.compact, onSelect)
             }
         }
     ) { padding ->
         val clearance = (padding.calculateBottomPadding() - systemBottom).coerceAtLeast(0.dp)
         CompositionLocalProvider(LocalBottomDockClearance provides clearance) {
-            NavDisplay(entries = entries, onBack = onBack)
+            NavDisplay(
+                entries = entries,
+                onBack = onBack,
+                modifier = if (showDock) Modifier.nestedScroll(dockScroll) else Modifier
+            )
         }
     }
 }
