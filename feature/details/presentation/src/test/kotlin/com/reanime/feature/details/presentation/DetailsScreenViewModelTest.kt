@@ -81,6 +81,35 @@ class DetailsScreenViewModelTest {
     }
 
     @Test
+    fun `refresh stays active until both requests finish and ignores extra refresh actions`() = runTest {
+        val episodeRefresh = CompletableDeferred<Result<EpisodeListing, EpisodeError>>()
+        var metadataCalls = 0
+        var episodeCalls = 0
+        val vm = create(
+            detailsLoad = {
+                metadataCalls++
+                Result.Success(DetailsFixtures.details(it))
+            },
+            episodeLoad = {
+                if (++episodeCalls == 1) Result.Success(DetailsFixtures.episodes(it)) else episodeRefresh.await()
+            }
+        )
+        advanceUntilIdle()
+        vm.onAction(DetailsScreenAction.Refresh)
+        runCurrent()
+        assertTrue(vm.state.value.isRefreshing)
+        assertFalse(vm.state.value.showsSkeleton)
+        vm.onAction(DetailsScreenAction.Refresh)
+        runCurrent()
+        assertEquals(2, metadataCalls)
+        assertEquals(2, episodeCalls)
+        episodeRefresh.complete(Result.Failure(EpisodeError.TIMEOUT))
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isRefreshing)
+        assertEquals(EpisodeError.TIMEOUT, (vm.state.value.episodes as EpisodesContentState.Content).refreshError)
+    }
+
+    @Test
     fun `selection filter and synopsis restore from small saved inputs`() = runTest {
         val handle = SavedStateHandle()
         val vm = create(handle = handle)

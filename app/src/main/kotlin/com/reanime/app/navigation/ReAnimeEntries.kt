@@ -22,9 +22,11 @@ import androidx.navigation3.runtime.NavKey
 import com.reanime.app.R
 import com.reanime.core.designsystem.LocalBottomDockClearance
 import com.reanime.core.designsystem.ReAnimeSpacing
+import com.reanime.core.designsystem.components.ReAnimeBackButton
 import com.reanime.core.designsystem.components.ReAnimeHeading
 import com.reanime.core.designsystem.components.ReAnimeNotice
 import com.reanime.core.domain.model.navigation.BottomTab
+import com.reanime.feature.details.presentation.AnimePreviewSheet
 import com.reanime.feature.details.presentation.navigation.AnimeDetailsKey
 import com.reanime.feature.details.presentation.navigation.detailsEntries
 import com.reanime.feature.home.presentation.navigation.homeEntries
@@ -44,17 +46,21 @@ internal fun EntryProviderScope<NavKey>.reAnimeEntries(
     onHome: () -> Unit,
     onBack: () -> Unit
 ) {
-    homeEntries { id, mirror -> onOpenFromHome(AnimeDetailsKey(id, mirror.name)) }
+    homeEntries(
+        onAnimeSelected = { id, mirror -> onOpenFromHome(AnimeDetailsKey(id, mirror.name)) },
+        preview = { anime, mirror, onDismiss ->
+            AnimePreviewSheet(anime, mirror, onDismiss) { onOpenFromHome(AnimeDetailsKey(anime.id, mirror.name)) }
+        }
+    )
     settingsEntries(onAbout)
     entry<SearchLanding> { PendingTabScreen(BottomTab.SEARCH, R.string.search_pending, onHome) }
     entry<LibraryLanding> { PendingTabScreen(BottomTab.LIBRARY, R.string.library_pending, onHome) }
-    entry<About> { InfoScreen(stringResource(R.string.about_title), R.string.about_description, R.string.back, onBack) }
+    entry<About> { InfoScreen(stringResource(R.string.about_title), R.string.about_description, onBack = onBack) }
     detailsEntries(onBack) {
         InfoScreen(
             stringResource(R.string.invalid_destination),
             R.string.invalid_destination_message,
-            R.string.back,
-            onBack
+            onBack = onBack
         )
     }
 }
@@ -62,11 +68,17 @@ internal fun EntryProviderScope<NavKey>.reAnimeEntries(
 @Composable
 private fun PendingTabScreen(tab: BottomTab, message: Int, onHome: () -> Unit) {
     val appearance = bottomTabAppearance(tab)
-    InfoScreen(appearance.label, message, R.string.browse_home, onHome, appearance.icon)
+    InfoScreen(appearance.label, message, icon = appearance.icon, onHome = onHome)
 }
 
 @Composable
-private fun InfoScreen(title: String, message: Int, actionLabel: Int, onAction: () -> Unit, icon: Painter? = null) {
+private fun InfoScreen(
+    title: String,
+    message: Int,
+    icon: Painter? = null,
+    onBack: (() -> Unit)? = null,
+    onHome: (() -> Unit)? = null
+) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { contentPadding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(contentPadding)
@@ -81,11 +93,13 @@ private fun InfoScreen(title: String, message: Int, actionLabel: Int, onAction: 
             if (icon != null) {
                 Icon(icon, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            ReAnimeHeading(title)
+            ReAnimeHeading(title) {
+                if (onBack != null) ReAnimeBackButton(stringResource(R.string.back), onBack)
+            }
             ReAnimeNotice(
                 stringResource(message),
-                actionLabel = stringResource(actionLabel),
-                onAction = onAction
+                actionLabel = if (onHome != null) stringResource(R.string.browse_home) else null,
+                onAction = onHome
             )
         }
     }

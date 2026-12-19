@@ -1,6 +1,9 @@
 <resources>
+    <string name="preview_heading">Quick preview</string>
+    <string name="preview_loading">Loading preview…</string>
+    <string name="preview_open_details">View details</string>
+    <string name="preview_close">Close</string>
     <string name="refreshing_details">Refreshing anime details…</string>
-    <string name="refreshing_episodes">Refreshing episodes…</string>
     <string name="mirror_cz" translatable="false">reanime.cz</string>
     <string name="mirror_bz" translatable="false">reanime.bz</string>
     <string name="mirror_wtf" translatable="false">reanime.wtf</string>

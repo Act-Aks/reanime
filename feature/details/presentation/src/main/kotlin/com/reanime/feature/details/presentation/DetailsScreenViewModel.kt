@@ -8,6 +8,7 @@ import com.reanime.feature.details.domain.AnimeDetailsRepository
 import com.reanime.feature.details.domain.AnimeRequest
 import com.reanime.feature.details.domain.EpisodeRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 class DetailsScreenViewModel(
@@ -35,20 +36,24 @@ class DetailsScreenViewModel(
 
     override fun onAction(action: DetailsScreenAction) {
         when (action) {
-            DetailsScreenAction.Refresh -> {
-                loadDetails()
-                loadEpisodes()
-            }
-
-            DetailsScreenAction.RetryDetails -> loadDetails()
-
-            DetailsScreenAction.RetryEpisodes -> loadEpisodes()
-
+            DetailsScreenAction.Refresh -> refresh()
+            DetailsScreenAction.RetryDetails -> if (!state.value.refreshingAll) loadDetails()
+            DetailsScreenAction.RetryEpisodes -> if (!state.value.refreshingAll) loadEpisodes()
             DetailsScreenAction.ToggleSynopsis -> change(DetailsChange.ToggleSynopsis)
-
             is DetailsScreenAction.FilterEpisodes -> change(DetailsChange.FilterEpisodes(action.filter))
-
             is DetailsScreenAction.SelectEpisode -> change(DetailsChange.SelectEpisode(action.number))
+        }
+    }
+
+    private fun refresh() {
+        if (state.value.isLoading) return
+        updateState { it.copy(refreshingAll = true) }
+        loadDetails()
+        loadEpisodes()
+        val requests = listOfNotNull(detailsJob, episodesJob)
+        viewModelScope.launch {
+            requests.joinAll()
+            updateState { it.copy(refreshingAll = false) }
         }
     }
 

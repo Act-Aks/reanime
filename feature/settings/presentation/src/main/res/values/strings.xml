@@ -12,6 +12,16 @@
     <string name="settings_about">About this build</string>
     <string name="settings_about_summary">App information and catalogue diagnostics</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="settings_accent_summary">Choose the color used for buttons, highlights, and selected items throughout ReAnime.</string>
+    <string name="settings_accent_lavender">Lavender</string>
+    <string name="settings_accent_blue">Blue</string>
+    <string name="settings_accent_teal">Teal</string>
+    <string name="settings_accent_rose">Rose</string>
+    <string name="settings_accent_amber">Amber</string>
+    <string name="settings_accent_saving">Saving accent color…</string>
+    <string name="settings_accent_read_failure">Couldn’t read the saved accent color. ReAnime will try again shortly.</string>
+    <string name="settings_accent_save_failure">Couldn’t save the accent color. Select it again to retry.</string>
     <string name="settings_about_section">About</string>
     <string name="settings_bottom_tabs">Bottom tabs</string>
     <string name="settings_bottom_tabs_summary">Choose the order of your tabs and which optional tabs appear in the dock.</string>

@@ -27,7 +27,8 @@ class HomeScreenViewModel(private val repository: CatalogueRepository, mirrorPre
     override fun onAction(action: HomeScreenAction) {
         when (action) {
             HomeScreenAction.Refresh, HomeScreenAction.Retry -> {
-                if (request != null) load(state.value.mirror, refresh = true)
+                val current = state.value
+                if (request != null && !current.isRefreshing) load(current.mirror, refresh = true)
             }
         }
     }

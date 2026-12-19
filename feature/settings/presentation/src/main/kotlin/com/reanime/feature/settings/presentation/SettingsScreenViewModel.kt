@@ -2,10 +2,12 @@ package com.reanime.feature.settings.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.reanime.core.domain.model.appearance.AppAccent
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.core.domain.model.navigation.BottomTabLayout
 import com.reanime.core.domain.result.Result
 import com.reanime.core.screen.ScreenViewModel
+import com.reanime.feature.settings.domain.AccentSettingsRepository
 import com.reanime.feature.settings.domain.BottomTabSettingsRepository
 import com.reanime.feature.settings.domain.CatalogueSettingsRepository
 import kotlinx.coroutines.launch
@@ -13,6 +15,7 @@ import kotlinx.coroutines.launch
 internal class SettingsScreenViewModel(
     private val repository: CatalogueSettingsRepository,
     private val tabRepository: BottomTabSettingsRepository,
+    private val accentRepository: AccentSettingsRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ScreenViewModel<SettingsScreenState, SettingsScreenAction>(
     SettingsScreenState(tabDraft = savedStateHandle.get<String>(TAB_DRAFT_KEY)?.let(BottomTabLayout::decode))
@@ -28,10 +31,16 @@ internal class SettingsScreenViewModel(
                 updateState { it.copy(tabs = layout, tabsLoading = false) }
             }
         }
+        viewModelScope.launch {
+            accentRepository.accent.collect { accent ->
+                updateState { it.copy(accent = accent, accentLoading = false) }
+            }
+        }
     }
 
     override fun onAction(action: SettingsScreenAction) {
         when (action) {
+            is SettingsScreenAction.SelectAccent -> selectAccent(action.accent)
             is SettingsScreenAction.SelectMirror -> selectMirror(action.mirror)
             SettingsScreenAction.EditTabs -> state.value.tabs?.let { updateTabDraft { it } }
             SettingsScreenAction.CancelTabChanges -> updateTabDraft { null }
@@ -39,6 +48,18 @@ internal class SettingsScreenViewModel(
             SettingsScreenAction.SaveTabs -> saveTabs()
             is SettingsScreenAction.MoveTab -> updateTabDraft { it.move(action.tab, action.direction) }
             is SettingsScreenAction.SetTabVisible -> updateTabDraft { it.setVisible(action.tab, action.visible) }
+        }
+    }
+
+    private fun selectAccent(accent: AppAccent) {
+        val current = state.value
+        if (current.accent == null || current.accentSaving || current.accent == accent) return
+        updateState { it.copy(accentSaving = true, accentSaveError = null) }
+        viewModelScope.launch {
+            when (val result = accentRepository.setAccent(accent)) {
+                is Result.Success -> updateState { it.copy(accentSaving = false) }
+                is Result.Failure -> updateState { it.copy(accentSaving = false, accentSaveError = result.error) }
+            }
         }
     }
 

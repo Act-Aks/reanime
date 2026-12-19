@@ -41,6 +41,7 @@ import com.reanime.feature.settings.presentation.navigation.bottomTabAppearance
 internal fun AppearanceSettings(state: SettingsScreenState, onAction: (SettingsScreenAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium)) {
         ReAnimeSectionHeading(stringResource(R.string.settings_appearance))
+        AccentPicker(state) { onAction(SettingsScreenAction.SelectAccent(it)) }
         ReAnimePanel(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.padding(ReAnimeSpacing.large),
@@ -63,7 +64,10 @@ internal fun AppearanceSettings(state: SettingsScreenState, onAction: (SettingsS
                         color = MaterialTheme.colorScheme.error
                     )
 
-                    else -> FilledTonalButton(onClick = { onAction(SettingsScreenAction.EditTabs) }) {
+                    else -> FilledTonalButton(
+                        onClick = { onAction(SettingsScreenAction.EditTabs) },
+                        shape = MaterialTheme.shapes.medium
+                    ) {
                         Text(stringResource(R.string.settings_edit_tabs))
                     }
                 }
@@ -100,14 +104,23 @@ private fun BottomTabEditor(
         Text(stringResource(R.string.settings_tabs_save_failure), color = MaterialTheme.colorScheme.error)
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(ReAnimeSpacing.small)) {
-        FilledTonalButton(onClick = { onAction(SettingsScreenAction.SaveTabs) }, enabled = !state.tabsSaving) {
+        FilledTonalButton(
+            onClick = { onAction(SettingsScreenAction.SaveTabs) },
+            enabled = !state.tabsSaving,
+            shape = MaterialTheme.shapes.medium
+        ) {
             Text(stringResource(R.string.settings_save_tabs))
         }
         TextButton(
             onClick = { onAction(SettingsScreenAction.ResetTabs) },
-            enabled = !state.tabsSaving && draft != BottomTabLayout.Default
+            enabled = !state.tabsSaving && draft != BottomTabLayout.Default,
+            shape = MaterialTheme.shapes.small
         ) { Text(stringResource(R.string.settings_reset_tabs)) }
-        TextButton(onClick = { onAction(SettingsScreenAction.CancelTabChanges) }, enabled = !state.tabsSaving) {
+        TextButton(
+            onClick = { onAction(SettingsScreenAction.CancelTabChanges) },
+            enabled = !state.tabsSaving,
+            shape = MaterialTheme.shapes.small
+        ) {
             Text(stringResource(R.string.settings_cancel_tabs))
         }
     }

@@ -106,7 +106,7 @@ fun allowsModuleDependency(consumer: String, target: String): Boolean {
     return when {
         consumer == ":app" -> true
 
-        consumer == ":core:network" -> target == ":core:domain"
+        consumer == ":core:network" || consumer == ":core:designsystem" -> target == ":core:domain"
 
         consumer.startsWith(":core:") -> false
 

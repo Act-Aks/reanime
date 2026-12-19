@@ -18,12 +18,18 @@ data class DetailsScreenState(
     val episodes: EpisodesContentState = EpisodesContentState.Loading,
     val filter: EpisodeFilter = EpisodeFilter.ALL,
     val selectedEpisode: String? = null,
-    val synopsisExpanded: Boolean = false
+    val synopsisExpanded: Boolean = false,
+    val refreshingAll: Boolean = false
 ) : ScreenState {
-    val isLoading: Boolean
-        get() = details is DetailsContentState.Loading || episodes is EpisodesContentState.Loading ||
+    val showsSkeleton: Boolean
+        get() = details is DetailsContentState.Loading || episodes is EpisodesContentState.Loading
+
+    val isRefreshing: Boolean
+        get() = refreshingAll ||
             (details as? DetailsContentState.Content)?.refreshing == true ||
             (episodes as? EpisodesContentState.Content)?.refreshing == true
+
+    val isLoading: Boolean get() = showsSkeleton || isRefreshing
 
     val visibleEpisodes: PersistentList<Episode>
         get() {

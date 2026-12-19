@@ -154,7 +154,7 @@ The implemented modules are:
 
 ```text
 :app                     Application startup, production Koin graph, Navigation 3 root
-:core:domain             Shared Result/Error, anime card and mirror identities, mirror preference observation
+:core:domain             Shared Result/Error, catalogue identities, and read-only app preferences
 :core:network            NetworkClient, Ktor policy and lifecycle, catalogue/artwork bindings
 :core:designsystem       Theme tokens and reusable Compose components
 :core:screen             Shared ScreenViewModel, ScreenState, and ScreenAction contracts
@@ -166,7 +166,7 @@ The implemented modules are:
 :feature:details:data    Details and episode repository adapter and source mapping
 :feature:details:presentation  Details MVI, Compose, route key, serializers, and entries
 :feature:settings:domain  Settings repository and write errors
-:feature:settings:data    Preferences DataStore adapter and shared mirror binding
+:feature:settings:data    Preferences DataStore adapter and shared preference bindings
 :feature:settings:presentation  Settings MVI, Compose, route key, serializers, and entry
 build-logic/:convention  Included build for catalog-driven Gradle conventions
 ```
@@ -194,8 +194,8 @@ flowchart TD
   never depend on app or feature modules. `verifyModuleDependencies` checks declared
   project edges. Create the layer modules for new features when their work lands.
 - Home data keeps a monotonic-clock, five-minute per-mirror cache. A mutex serializes
-  fills; failures are not cached. Settings data stores the selected mirror and bottom-tab
-  layout in Preferences DataStore.
+  fills; failures are not cached. Settings data stores the selected mirror, bottom-tab
+  layout, and accent color in Preferences DataStore.
 
 ### Composition and client ownership
 
@@ -231,14 +231,21 @@ data stores stable tab IDs independently of route serializers, and the app obser
 saved layout through a shared read-only contract. A hidden restored selection falls back
 to Home. Search and Library are app-owned landing screens until their features are implemented.
 
-The design system provides dark theme, translucent layer and scrim tokens, and shared
-UI under `core/designsystem`'s `components` package. Artwork-led screens use dark scrims;
-headings, panels, tags, notices, the floating dock, and loading states share the same color
-and spacing system. The dock uses a tint and backdrop gradient for contrast. Five full-height
+The design system provides dark palettes, sculpted shapes, translucent layers, and shared
+UI under `core/designsystem`'s `components` package. Home and Details share a card-wide
+artwork gradient with stops that follow the caption height and protect text contrast.
+Panels, filters, notices, and the floating dock reuse the same shape and color tokens.
+The app root observes the saved accent through a read-only shared domain contract and applies
+it to the active Material theme. Settings owns writes; missing or unknown values read as lavender.
+The dock uses a tint and backdrop gradient for contrast. Five full-height
 columns, each about one fifth of the placeholder's width, brighten and fade in sequence.
 A single phase is read during drawing; each skeleton clips the wave to its shape.
-With animations disabled, placeholders stay static. Existing content stays visible
-during refresh, with a compact sweep bar and loading semantics.
+With animations disabled, placeholders stay static. Home and Details share a
+Material pull-to-refresh overlay with themed colors and an accessibility action.
+Existing cards stay visible during refresh, with a themed sweep over dimmed artwork.
+Home leads with a full-width pager of up to five distinct titles with artwork. It loops
+through those titles and pauses auto-advance offscreen, during interaction and refresh,
+and when the system animation scale is zero.
 
 For example, Home reports an anime ID and mirror identity. The app pushes
 `AnimeDetailsKey`; its entry validates both values before resolving the entry-scoped
@@ -247,6 +254,9 @@ adapter calls the Re:ANIME source using the injected catalogue transport. Result
 as domain models, enter pure state transitions, and render through Compose. Route names
 and fields stay compatible with the prior keys; malformed IDs or unknown mirrors go to
 the app's invalid-destination UI without resolving a ViewModel or starting a request.
+Long-pressing a Home card opens a temporary Details-owned preview sheet, wired through the
+app entry. It shows the existing catalogue artwork first and requests metadata without
+loading episodes. Dismissal clears the sheet's ViewModel; View details opens the normal route.
 
 ## 5. MVI presentation contract
 

@@ -1,12 +1,14 @@
 package com.reanime.core.designsystem.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -14,11 +16,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.reanime.core.designsystem.R
 import com.reanime.core.designsystem.ReAnimeLayers
 import com.reanime.core.designsystem.ReAnimeSpacing
+
+@Composable
+fun ReAnimeBrandLogo(label: String, modifier: Modifier = Modifier) {
+    Image(
+        painterResource(R.drawable.ic_reanime),
+        contentDescription = label,
+        modifier = modifier.size(44.dp).clip(MaterialTheme.shapes.medium).semantics { heading() }
+    )
+}
 
 @Composable
 fun ReAnimePanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -80,7 +94,7 @@ fun ReAnimeNotice(
         ) {
             Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (actionLabel != null && onAction != null) {
-                FilledTonalButton(onClick = onAction) { Text(actionLabel) }
+                FilledTonalButton(onClick = onAction, shape = MaterialTheme.shapes.medium) { Text(actionLabel) }
             }
         }
     }

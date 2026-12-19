@@ -1,9 +1,7 @@
 package com.reanime.feature.details.presentation
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,14 +43,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.reanime.core.designsystem.ReAnimeLayers
 import com.reanime.core.designsystem.ReAnimeSpacing
-import com.reanime.core.designsystem.components.LoadingBar
 import com.reanime.core.designsystem.components.LoadingMotion
 import com.reanime.core.designsystem.components.LoadingRegion
 import com.reanime.core.designsystem.components.LoadingSkeleton
+import com.reanime.core.designsystem.components.ReAnimeArtwork
+import com.reanime.core.designsystem.components.ReAnimeBackButton
 import com.reanime.core.designsystem.components.ReAnimeNotice
 import com.reanime.core.designsystem.components.ReAnimePanel
+import com.reanime.core.designsystem.components.ReAnimePullToRefresh
 import com.reanime.core.designsystem.components.ReAnimeSectionHeading
 import com.reanime.core.designsystem.components.ReAnimeTag
+import com.reanime.core.designsystem.components.refreshSweep
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.feature.details.domain.AnimeDetails
 import com.reanime.feature.details.domain.AnimeRequest
@@ -90,6 +87,7 @@ internal fun DetailsScreen(
     onAction: (DetailsScreenAction) -> Unit,
     onBack: () -> Unit
 ) {
+    val onRefresh = { onAction(DetailsScreenAction.Refresh) }
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
@@ -101,23 +99,29 @@ internal fun DetailsScreen(
                     .padding(horizontal = ReAnimeSpacing.screen, vertical = ReAnimeSpacing.extraSmall),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                FilledTonalButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-                TextButton(onClick = { onAction(DetailsScreenAction.Refresh) }, enabled = !state.isLoading) {
-                    Text(stringResource(R.string.refresh))
-                }
+                ReAnimeBackButton(stringResource(R.string.back), onBack)
             }
         }
     ) { contentPadding ->
-        LoadingMotion(state.isLoading) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(contentPadding),
-                contentPadding = PaddingValues(ReAnimeSpacing.screen),
-                verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.large)
-            ) {
-                detailsContent(state, onAction)
-                item(key = "source") { ReAnimeTag(sourceHost) }
-                item(key = "metadata-notice") { ReAnimeNotice(stringResource(R.string.metadata_notice)) }
-                episodeContent(state, onAction)
+        ReAnimePullToRefresh(
+            refreshing = state.isRefreshing,
+            enabled = !state.isLoading,
+            refreshLabel = stringResource(R.string.refresh),
+            refreshingLabel = stringResource(R.string.refreshing_details),
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize().padding(contentPadding)
+        ) {
+            LoadingMotion(state.showsSkeleton || state.isRefreshing) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(ReAnimeSpacing.screen),
+                    verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.large)
+                ) {
+                    detailsContent(state, onAction)
+                    item(key = "source") { ReAnimeTag(sourceHost) }
+                    item(key = "metadata-notice") { ReAnimeNotice(stringResource(R.string.metadata_notice)) }
+                    episodeContent(state, onAction)
+                }
             }
         }
     }
@@ -141,25 +145,27 @@ private fun LazyListScope.detailsContent(state: DetailsScreenState, onAction: (D
         }
 
         is DetailsContentState.Content -> {
-            if (details.refreshing) {
-                item(key = "details-refreshing") {
-                    LoadingBar(stringResource(R.string.refreshing_details), Modifier.fillMaxWidth())
-                }
-            }
             details.refreshError?.let { error ->
                 item(key = "details-refresh-error") {
                     DetailsFailure(error.messageResource()) { onAction(DetailsScreenAction.RetryDetails) }
                 }
             }
-            item(key = "details-metadata") { AnimeMetadata(details.data, state.synopsisExpanded, onAction) }
+            item(key = "details-metadata") {
+                AnimeMetadata(details.data, state.synopsisExpanded, state.refreshingAll || details.refreshing, onAction)
+            }
         }
     }
 }
 
 @Composable
-private fun AnimeMetadata(details: AnimeDetails, expanded: Boolean, onAction: (DetailsScreenAction) -> Unit) {
+private fun AnimeMetadata(
+    details: AnimeDetails,
+    expanded: Boolean,
+    refreshing: Boolean,
+    onAction: (DetailsScreenAction) -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium)) {
-        DetailsHero(details)
+        DetailsHero(details, refreshing)
         if (details.genres.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(ReAnimeSpacing.small),
@@ -179,7 +185,10 @@ private fun AnimeMetadata(details: AnimeDetails, expanded: Boolean, onAction: (D
                         maxLines = if (expanded) Int.MAX_VALUE else 6,
                         overflow = TextOverflow.Ellipsis
                     )
-                    TextButton(onClick = { onAction(DetailsScreenAction.ToggleSynopsis) }) {
+                    TextButton(
+                        onClick = { onAction(DetailsScreenAction.ToggleSynopsis) },
+                        shape = MaterialTheme.shapes.small
+                    ) {
                         Text(stringResource(if (expanded) R.string.show_less else R.string.show_more))
                     }
                 }
@@ -209,37 +218,26 @@ private fun AnimeMetadata(details: AnimeDetails, expanded: Boolean, onAction: (D
 }
 
 @Composable
-private fun DetailsHero(details: AnimeDetails) {
+private fun DetailsHero(details: AnimeDetails, refreshing: Boolean) {
     val poster = details.anime.posterUrl
-    Box(
-        Modifier.fillMaxWidth()
-            .heightIn(min = if (poster != null) HeroHeight else 0.dp)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-        contentAlignment = Alignment.BottomStart
+    ReAnimeArtwork(
+        modifier = Modifier.fillMaxWidth(),
+        minHeight = if (poster != null) HeroHeight else 0.dp,
+        refreshing = refreshing,
+        artwork = {
+            if (poster != null) {
+                AsyncImage(
+                    model = poster,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+        }
     ) {
-        if (poster != null) {
-            AsyncImage(
-                model = poster,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                modifier = Modifier.matchParentSize()
-            )
-            Box(Modifier.matchParentSize().background(ReAnimeLayers.artworkScrim()))
-        }
-        Column(
-            Modifier.padding(ReAnimeSpacing.screen),
-            verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.small)
-        ) {
-            Text(
-                details.anime.title,
-                Modifier.semantics { heading() },
-                color = Color.White,
-                style = MaterialTheme.typography.headlineMedium
-            )
-            details.alternativeTitle?.let { Text(it, color = Color.White, style = MaterialTheme.typography.titleSmall) }
-        }
+        Text(details.anime.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+        details.alternativeTitle?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
     }
 }
 
@@ -251,7 +249,9 @@ private fun LazyListScope.episodeContent(state: DetailsScreenState, onAction: (D
         EpisodesContentState.Loading -> item(key = "episodes-loading") {
             LoadingRegion(stringResource(R.string.loading_episodes)) {
                 Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.large)) {
-                    repeat(EPISODE_PLACEHOLDER_COUNT) { LoadingSkeleton(Modifier.fillMaxWidth().height(76.dp)) }
+                    repeat(EPISODE_PLACEHOLDER_COUNT) {
+                        LoadingSkeleton(Modifier.fillMaxWidth().height(76.dp), MaterialTheme.shapes.large)
+                    }
                 }
             }
         }
@@ -261,11 +261,6 @@ private fun LazyListScope.episodeContent(state: DetailsScreenState, onAction: (D
         }
 
         is EpisodesContentState.Content -> {
-            if (episodes.refreshing) {
-                item(key = "episodes-refreshing") {
-                    LoadingBar(stringResource(R.string.refreshing_episodes), Modifier.fillMaxWidth())
-                }
-            }
             episodes.refreshError?.let { error ->
                 item(key = "episodes-refresh-error") {
                     DetailsFailure(error.messageResource()) { onAction(DetailsScreenAction.RetryEpisodes) }
@@ -288,7 +283,11 @@ private fun LazyListScope.episodeContent(state: DetailsScreenState, onAction: (D
                 }
             }
             items(visible, key = { "episode-${it.number}" }) { episode ->
-                EpisodeCard(episode, state.selectedEpisode == episode.number) {
+                EpisodeCard(
+                    episode,
+                    expanded = state.selectedEpisode == episode.number,
+                    refreshing = state.refreshingAll || episodes.refreshing
+                ) {
                     onAction(DetailsScreenAction.SelectEpisode(episode.number))
                 }
             }
@@ -309,6 +308,14 @@ private fun EpisodeFilters(selected: EpisodeFilter, onAction: (DetailsScreenActi
             FilterChip(
                 selected = filter == selected,
                 onClick = { onAction(DetailsScreenAction.FilterEpisodes(filter)) },
+                shape = MaterialTheme.shapes.small,
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = filter == selected,
+                    borderColor = ReAnimeLayers.outline,
+                    selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    selectedBorderWidth = 1.dp
+                ),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = ReAnimeLayers.panel,
                     selectedContainerColor = ReAnimeLayers.selection,
@@ -331,12 +338,14 @@ private fun EpisodeFilters(selected: EpisodeFilter, onAction: (DetailsScreenActi
 }
 
 @Composable
-private fun EpisodeCard(episode: Episode, expanded: Boolean, onClick: () -> Unit) {
+private fun EpisodeCard(episode: Episode, expanded: Boolean, refreshing: Boolean, onClick: () -> Unit) {
     val description = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
     Card(
         onClick = onClick,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = if (expanded) ReAnimeLayers.selection else ReAnimeLayers.panel
+            containerColor = if (expanded) ReAnimeLayers.selection else ReAnimeLayers.panel,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
         border = BorderStroke(1.dp, if (expanded) MaterialTheme.colorScheme.primary else ReAnimeLayers.outline),
         modifier = Modifier
@@ -344,7 +353,7 @@ private fun EpisodeCard(episode: Episode, expanded: Boolean, onClick: () -> Unit
             .semantics { stateDescription = description }
     ) {
         Column(
-            Modifier.padding(ReAnimeSpacing.large),
+            Modifier.fillMaxWidth().refreshSweep(refreshing).padding(ReAnimeSpacing.large),
             verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.small)
         ) {
             Text(

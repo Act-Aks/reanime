@@ -1,0 +1,6 @@
+<resources>
+  <color name="reanime_launcher_background">#101114</color>
+  <color name="reanime_launcher_mark">#B7F36B</color>
+  <!-- Vector masks take their displayed color from the Compose theme. -->
+  <color name="reanime_icon_mask">@android:color/white</color>
+</resources>

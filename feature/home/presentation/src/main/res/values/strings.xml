@@ -1,5 +1,8 @@
 <resources>
+    <string name="preview_anime">Quick preview of %1$s</string>
     <string name="featured_anime">Featured anime</string>
+    <string name="featured_position">Featured title %1$d of %2$d</string>
+    <string name="explore_anime">Explore anime</string>
   <string name="reanime_title">ReAnime</string>
   <string name="open_details">View details for %1$s</string>
   <string name="refresh">Refresh</string>

@@ -12,13 +12,13 @@ internal sealed interface HomeChange {
 
 internal fun reduce(state: HomeScreenState, change: HomeChange): HomeScreenState = when (change) {
     is HomeChange.Loading -> {
-        val content = state.catalogue as? HomeCatalogueState.Content
+        val catalogue = if (state.mirror == change.mirror) state.catalogue else HomeCatalogueState.Loading
         state.copy(
             mirror = change.mirror,
-            catalogue = if (state.mirror == change.mirror && content != null) {
-                content.copy(refreshing = true, refreshError = null)
-            } else {
-                HomeCatalogueState.Loading
+            catalogue = when (catalogue) {
+                HomeCatalogueState.Loading -> catalogue
+                is HomeCatalogueState.Content -> catalogue.copy(refreshing = true, refreshError = null)
+                is HomeCatalogueState.Error -> catalogue.copy(refreshing = true)
             }
         )
     }

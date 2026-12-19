@@ -67,34 +67,42 @@ fun LoadingRegion(label: String, modifier: Modifier = Modifier, content: @Compos
 
 @Composable
 fun LoadingSkeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.medium) {
-    val phase = LocalSweepPhase.current
     val base = ReAnimeLayers.panel
+    Box(modifier.clip(shape).background(base).loadingSweep(PEAK_OPACITY))
+}
+
+@Composable
+fun Modifier.refreshSweep(active: Boolean): Modifier = if (active) loadingSweep(REFRESH_PEAK_OPACITY) else this
+
+@Composable
+private fun Modifier.loadingSweep(peakOpacity: Float): Modifier {
+    val phase = LocalSweepPhase.current ?: return this
     val highlight = MaterialTheme.colorScheme.primary
-    Box(
-        modifier.clip(shape).background(base).drawWithCache {
-            val columnWidth = size.width / COLUMN_COUNT
-            val seam = minOf(MaxColumnSeam.toPx(), columnWidth * SEAM_WIDTH_FRACTION)
-            val waveTravel = (COLUMN_COUNT - 1) + 2f * WAVE_RADIUS_IN_COLUMNS
-            onDrawBehind {
-                val progress = phase?.value ?: 0f
-                if (progress > 0f && progress < 1f) {
-                    val crest = progress * waveTravel - WAVE_RADIUS_IN_COLUMNS
-                    repeat(COLUMN_COUNT) { column ->
-                        val proximity = (1f - abs(column - crest) / WAVE_RADIUS_IN_COLUMNS).coerceAtLeast(0f)
-                        // The crest is continuous, but only each column's opacity changes.
-                        val opacity = PEAK_OPACITY * proximity * proximity
-                        val width = if (column == COLUMN_COUNT - 1) columnWidth else columnWidth - seam
-                        drawRect(
-                            color = highlight.copy(alpha = opacity),
-                            topLeft = Offset(column * columnWidth, 0f),
-                            size = Size(width, size.height)
-                        )
-                    }
+    return drawWithCache {
+        val columnWidth = size.width / COLUMN_COUNT
+        val seam = minOf(MaxColumnSeam.toPx(), columnWidth * SEAM_WIDTH_FRACTION)
+        val waveTravel = (COLUMN_COUNT - 1) + 2f * WAVE_RADIUS_IN_COLUMNS
+        onDrawBehind {
+            val progress = phase.value
+            if (progress > 0f && progress < 1f) {
+                val crest = progress * waveTravel - WAVE_RADIUS_IN_COLUMNS
+                repeat(COLUMN_COUNT) { column ->
+                    val proximity = (1f - abs(column - crest) / WAVE_RADIUS_IN_COLUMNS).coerceAtLeast(0f)
+                    // The crest is continuous, but only each column's opacity changes.
+                    val opacity = peakOpacity * proximity * proximity
+                    val width = if (column == COLUMN_COUNT - 1) columnWidth else columnWidth - seam
+                    drawRect(
+                        color = highlight.copy(alpha = opacity),
+                        topLeft = Offset(column * columnWidth, 0f),
+                        size = Size(width, size.height)
+                    )
                 }
             }
         }
-    )
+    }
 }
+
+private const val REFRESH_PEAK_OPACITY = 0.28f
 
 @Composable
 fun LoadingBar(label: String, modifier: Modifier = Modifier) {

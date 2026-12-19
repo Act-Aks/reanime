@@ -8,7 +8,14 @@ import com.reanime.feature.home.domain.CatalogueHome
 data class HomeScreenState(
     val mirror: CatalogueMirror = CatalogueMirror.CZ,
     val catalogue: HomeCatalogueState = HomeCatalogueState.Loading
-) : ScreenState
+) : ScreenState {
+    val isRefreshing: Boolean
+        get() = when (catalogue) {
+            HomeCatalogueState.Loading -> false
+            is HomeCatalogueState.Content -> catalogue.refreshing
+            is HomeCatalogueState.Error -> catalogue.refreshing
+        }
+}
 
 sealed interface HomeCatalogueState {
     data object Loading : HomeCatalogueState
@@ -18,5 +25,5 @@ sealed interface HomeCatalogueState {
         val refreshError: CatalogueError? = null
     ) : HomeCatalogueState
 
-    data class Error(val reason: CatalogueError) : HomeCatalogueState
+    data class Error(val reason: CatalogueError, val refreshing: Boolean = false) : HomeCatalogueState
 }

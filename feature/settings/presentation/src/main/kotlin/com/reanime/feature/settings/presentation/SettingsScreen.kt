@@ -1,5 +1,6 @@
 package com.reanime.feature.settings.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,10 @@ internal fun SettingsRoute(onAbout: () -> Unit, viewModel: SettingsScreenViewMod
 @Composable
 private fun SettingsScreen(state: SettingsScreenState, onAction: (SettingsScreenAction) -> Unit, onAbout: () -> Unit) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        LoadingMotion(state.loading || state.saving || state.tabsLoading || state.tabsSaving) {
+        LoadingMotion(
+            state.loading || state.saving || state.tabsLoading || state.tabsSaving ||
+                state.accentLoading || state.accentSaving
+        ) {
             LazyColumn(
                 Modifier.fillMaxSize().padding(insets),
                 contentPadding = PaddingValues(
@@ -84,7 +89,9 @@ private fun AboutSettings(onAbout: () -> Unit) {
                     stringResource(R.string.settings_about_summary),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FilledTonalButton(onClick = onAbout) { Text(stringResource(R.string.settings_about)) }
+                FilledTonalButton(onClick = onAbout, shape = MaterialTheme.shapes.medium) {
+                    Text(stringResource(R.string.settings_about))
+                }
             }
         }
     }
@@ -132,6 +139,7 @@ private fun MirrorOptions(selected: CatalogueMirror, enabled: Boolean, onSelect:
                 }
                 Row(
                     Modifier.fillMaxWidth()
+                        .background(if (selected == mirror) ReAnimeLayers.selection else Color.Transparent)
                         .selectable(selected == mirror, enabled = enabled, role = Role.RadioButton) { onSelect(mirror) }
                         .padding(ReAnimeSpacing.large),
                     horizontalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium),
