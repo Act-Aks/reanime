@@ -89,6 +89,8 @@ jobs:
             core/domain/build/test-results/
             core/network/build/reports/
             core/network/build/test-results/
+            core/screen/build/reports/
+            core/screen/build/test-results/
             source/reanime/build/reports/
             source/reanime/build/test-results/
             feature/*/*/build/reports/

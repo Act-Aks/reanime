@@ -4,27 +4,6 @@ import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.feature.home.domain.CatalogueError
 import com.reanime.feature.home.domain.CatalogueHome
 
-data class HomeScreenState(
-    val mirror: CatalogueMirror = CatalogueMirror.CZ,
-    val catalogue: HomeCatalogueState = HomeCatalogueState.Loading
-)
-
-sealed interface HomeCatalogueState {
-    data object Loading : HomeCatalogueState
-    data class Content(
-        val home: CatalogueHome,
-        val refreshing: Boolean = false,
-        val refreshError: CatalogueError? = null
-    ) : HomeCatalogueState
-
-    data class Error(val reason: CatalogueError) : HomeCatalogueState
-}
-
-sealed interface HomeScreenAction {
-    data object Refresh : HomeScreenAction
-    data object Retry : HomeScreenAction
-}
-
 internal sealed interface HomeChange {
     data class Loading(val mirror: CatalogueMirror) : HomeChange
     data class Loaded(val mirror: CatalogueMirror, val home: CatalogueHome) : HomeChange

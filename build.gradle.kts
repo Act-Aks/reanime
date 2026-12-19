@@ -53,6 +53,7 @@ tasks.register("verifyFoundation") {
         ":app:check",
         ":app:testDebugUnitTest",
         ":core:designsystem:check",
+        ":core:screen:check",
         ":feature:home:domain:check",
         ":feature:home:data:check",
         ":feature:home:presentation:check",
@@ -114,7 +115,7 @@ fun allowsModuleDependency(consumer: String, target: String): Boolean {
         feature.startsWith(":feature:") -> when (consumer.substringAfterLast(':')) {
             "domain" -> target == ":core:domain"
             "data" -> target in setOf("$feature:domain", ":core:domain") || target.startsWith(":source:")
-            "presentation" -> target in setOf("$feature:domain", ":core:domain", ":core:designsystem")
+            "presentation" -> target in setOf("$feature:domain", ":core:domain", ":core:designsystem", ":core:screen")
             else -> false
         }
 
