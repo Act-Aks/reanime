@@ -1,5 +1,6 @@
 plugins {
     `kotlin-dsl`
+    alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
 }
 
@@ -13,6 +14,7 @@ dependencies {
     implementation(libs.android.gradle.plugin)
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.compose.gradle.plugin)
+    implementation(libs.detekt.gradle.plugin)
     implementation(libs.ktlint.gradle.plugin)
 }
 
@@ -49,12 +51,22 @@ gradlePlugin {
     }
 }
 
+detekt {
+    toolVersion = libs.versions.detekt.get()
+    buildUponDefaultConfig = true
+    parallel = true
+    autoCorrect = false
+    ignoreFailures = false
+
+    // rootProject here is the build-logic build, so go up one directory.
+    config.from(rootProject.file("../config/detekt/detekt.yml"))
+    basePath = rootProject.projectDir.parentFile
+}
+
 ktlint {
     version.set(libs.versions.ktlint.asProvider())
-    filter {
-        exclude { element ->
-            val path = element.file.invariantSeparatorsPath
-            path.contains("/build/") || path.contains("/.gradle/")
-        }
-    }
+}
+
+tasks.named("check") {
+    dependsOn("ktlintCheck")
 }

@@ -1,10 +1,10 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.catalogue.CatalogueError
-import com.reanime.core.model.catalogue.CatalogueHome
-import com.reanime.core.model.catalogue.CatalogueMirror
-import com.reanime.core.model.catalogue.CatalogueSectionKind
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.catalogue.CatalogueError
+import com.reanime.core.domain.model.catalogue.CatalogueHome
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueSectionKind
+import com.reanime.core.domain.result.Result
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

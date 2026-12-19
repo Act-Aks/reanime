@@ -16,26 +16,21 @@ def integer(versions, name, minimum=1):
 
 
 def build_outputs(versions):
-    toolchain = integer(versions, "projectJavaVersion", 17)
-    runtime = integer(versions, "projectBuildJavaVersion", 17)
+    java = integer(versions, "projectJavaVersion", 17)
     major = integer(versions, "projectCompileSdkVersion")
     minor = integer(versions, "projectCompileSdkMinorVersion", 0)
     minimum = integer(versions, "projectMinSdkVersion")
     target = integer(versions, "projectTargetSdkVersion")
     if not minimum <= target <= major:
         raise ValueError("SDK versions must satisfy minSdk <= targetSdk <= compileSdk")
-    if runtime < toolchain:
-        raise ValueError("Build JDK must not be older than the compilation toolchain")
+    if java != 17 or "projectBuildJavaVersion" in versions:
+        raise ValueError("ReAnime requires a single JDK version: 17")
     if major < 37 and minor != 0:
         raise ValueError("Minor SDK packages are only configured for API 37+")
     suffix = f"{major}.{minor}" if major >= 37 else str(major)
     return {
-        "toolchain_java": str(toolchain),
-        "build_java": str(runtime),
+        "java_version": str(java),
         "sdk_package": f"platforms;android-{suffix}",
-        "java_environments": ",".join(
-            f"JAVA_HOME_{version}_X64" for version in sorted({toolchain, runtime})
-        ),
     }
 
 

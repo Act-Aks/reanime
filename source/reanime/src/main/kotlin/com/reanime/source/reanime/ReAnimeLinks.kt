@@ -1,6 +1,6 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import java.net.URI
 import java.net.URISyntaxException
 

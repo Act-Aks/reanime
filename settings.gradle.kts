@@ -27,6 +27,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "ReAnime"
 
 include(":app")
-include(":core:model", ":core:network", ":core:data", ":core:designsystem")
+include(":core:domain", ":core:network", ":core:designsystem")
 include(":source:reanime")
-include(":feature:home", ":feature:details")
+include(":feature:home:domain", ":feature:home:data", ":feature:home:presentation")
+include(":feature:details:domain", ":feature:details:data", ":feature:details:presentation")

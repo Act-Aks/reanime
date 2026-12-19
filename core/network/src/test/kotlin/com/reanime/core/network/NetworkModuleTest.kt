@@ -1,6 +1,7 @@
 package com.reanime.core.network
 
-import com.reanime.core.network.di.NetworkClientRole
+import com.reanime.core.network.di.artworkClientQualifier
+import com.reanime.core.network.di.catalogueClientQualifier
 import com.reanime.core.network.di.networkModule
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.Job
@@ -9,18 +10,17 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 
 class NetworkModuleTest {
     @Test
     fun `qualified clients are isolated singletons and close with their DI owner`() = runTest {
         val application = koinApplication { modules(networkModule("ReAnime-test")) }
-        val catalogue = application.koin.get<HttpClient>(named(NetworkClientRole.CATALOGUE))
-        val artwork = application.koin.get<HttpClient>(named(NetworkClientRole.ARTWORK))
+        val catalogue = application.koin.get<HttpClient>(catalogueClientQualifier)
+        val artwork = application.koin.get<HttpClient>(artworkClientQualifier)
         try {
             assertNotSame(catalogue, artwork)
-            assertSame(catalogue, application.koin.get<HttpClient>(named(NetworkClientRole.CATALOGUE)))
+            assertSame(catalogue, application.koin.get<HttpClient>(catalogueClientQualifier))
             assertTrue(application.koin.get<NetworkClient>() is KtorNetworkClient)
         } finally {
             application.close()

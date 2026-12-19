@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.core.model)
+    implementation(projects.core.domain)
     implementation(projects.core.network)
     implementation(libs.ksoup)
     implementation(libs.coroutines.core)

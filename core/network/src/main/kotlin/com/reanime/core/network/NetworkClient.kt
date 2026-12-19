@@ -1,7 +1,7 @@
 package com.reanime.core.network
 
-import com.reanime.core.model.result.Error
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.result.Error
+import com.reanime.core.domain.result.Result
 
 sealed interface NetworkError : Error {
     data object Connection : NetworkError

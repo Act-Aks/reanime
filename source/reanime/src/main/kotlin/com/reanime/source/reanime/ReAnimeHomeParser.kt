@@ -2,13 +2,13 @@ package com.reanime.source.reanime
 
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Element
-import com.reanime.core.model.catalogue.AnimeSummary
-import com.reanime.core.model.catalogue.CatalogueError
-import com.reanime.core.model.catalogue.CatalogueHome
-import com.reanime.core.model.catalogue.CatalogueMirror
-import com.reanime.core.model.catalogue.CatalogueSection
-import com.reanime.core.model.catalogue.CatalogueSectionKind
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.catalogue.AnimeSummary
+import com.reanime.core.domain.model.catalogue.CatalogueError
+import com.reanime.core.domain.model.catalogue.CatalogueHome
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueSection
+import com.reanime.core.domain.model.catalogue.CatalogueSectionKind
+import com.reanime.core.domain.result.Result
 import kotlinx.collections.immutable.toPersistentList
 
 class ReAnimeHomeParser {

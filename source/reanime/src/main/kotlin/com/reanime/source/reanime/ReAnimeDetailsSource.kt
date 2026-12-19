@@ -1,11 +1,11 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.anime.AnimeDetails
-import com.reanime.core.model.anime.AnimeRequest
-import com.reanime.core.model.anime.DetailsError
-import com.reanime.core.model.anime.EpisodeError
-import com.reanime.core.model.anime.EpisodeListing
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.anime.AnimeDetails
+import com.reanime.core.domain.model.anime.AnimeRequest
+import com.reanime.core.domain.model.anime.DetailsError
+import com.reanime.core.domain.model.anime.EpisodeError
+import com.reanime.core.domain.model.anime.EpisodeListing
+import com.reanime.core.domain.result.Result
 import com.reanime.core.network.NetworkClient
 import com.reanime.core.network.NetworkError
 import kotlinx.coroutines.CoroutineDispatcher

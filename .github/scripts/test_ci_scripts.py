@@ -29,36 +29,35 @@ class ConfigTests(unittest.TestCase):
     def setUp(self):
         self.versions = {
             "projectJavaVersion": "17",
-            "projectBuildJavaVersion": "21",
             "projectCompileSdkVersion": "37",
-            "projectCompileSdkMinorVersion": "0",
+            "projectCompileSdkMinorVersion": "1",
             "projectMinSdkVersion": "26",
             "projectTargetSdkVersion": "36",
         }
 
-    def test_current_sdk_and_jdks(self):
+    def test_current_sdk_and_java(self):
         self.assertEqual(
             build_outputs(self.versions),
             {
-                "toolchain_java": "17",
-                "build_java": "21",
-                "sdk_package": "platforms;android-37.0",
-                "java_environments": "JAVA_HOME_17_X64,JAVA_HOME_21_X64",
+                "java_version": "17",
+                "sdk_package": "platforms;android-37.1",
             },
         )
 
     def test_old_sdk_package(self):
         self.versions["projectCompileSdkVersion"] = "36"
+        self.versions["projectCompileSdkMinorVersion"] = "0"
         self.assertEqual(build_outputs(self.versions)["sdk_package"], "platforms;android-36")
 
-    def test_duplicate_jdk_is_deduplicated(self):
+    def test_rejects_separate_build_jdk(self):
         self.versions["projectBuildJavaVersion"] = "17"
-        self.assertEqual(build_outputs(self.versions)["java_environments"], "JAVA_HOME_17_X64")
+        with self.assertRaises(ValueError):
+            build_outputs(self.versions)
 
     def test_rejects_bad_catalog_values(self):
         cases = (
             ("projectJavaVersion", "17\nmalicious=true"),
-            ("projectBuildJavaVersion", "16"),
+            ("projectJavaVersion", "21"),
             ("projectCompileSdkMinorVersion", "-1"),
             ("projectTargetSdkVersion", "38"),
             ("projectMinSdkVersion", "40"),
@@ -70,7 +69,7 @@ class ConfigTests(unittest.TestCase):
                     build_outputs(values)
 
     def test_missing_setting_fails(self):
-        del self.versions["projectBuildJavaVersion"]
+        del self.versions["projectJavaVersion"]
         with self.assertRaises(ValueError):
             build_outputs(self.versions)
 

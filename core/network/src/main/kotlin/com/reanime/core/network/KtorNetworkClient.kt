@@ -1,6 +1,6 @@
 package com.reanime.core.network
 
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.result.Result
 import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
@@ -16,7 +16,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import kotlinx.io.readByteArray
 
-class KtorNetworkClient(private val client: HttpClient) : NetworkClient {
+internal class KtorNetworkClient(private val client: HttpClient) : NetworkClient {
     override suspend fun getHtml(url: String): Result<String, NetworkError> {
         if (!isSafeHttpsUrl(url)) return Result.Failure(NetworkError.InvalidRequest)
         return requestHtml(url)
@@ -27,8 +27,8 @@ class KtorNetworkClient(private val client: HttpClient) : NetworkClient {
             when {
                 response.status != HttpStatusCode.OK -> Result.Failure(NetworkError.Http(response.status.value))
 
-                response.contentType()?.withoutParameters()?.toString() !in HTML_TYPES ->
-                    Result.Failure(NetworkError.UnexpectedResponse)
+                response.contentType()?.withoutParameters()
+                    ?.toString() !in HTML_TYPES -> Result.Failure(NetworkError.UnexpectedResponse)
 
                 else -> {
                     val bytes = response.bodyAsChannel().readBuffer(MAX_HTML_BYTES + 1).readByteArray()

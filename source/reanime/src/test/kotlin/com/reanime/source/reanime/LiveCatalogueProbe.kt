@@ -1,7 +1,7 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.catalogue.CatalogueMirror
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.result.Result
 import com.reanime.core.network.KtorNetworkClient
 import com.reanime.core.network.createHttpClient
 import kotlinx.coroutines.runBlocking

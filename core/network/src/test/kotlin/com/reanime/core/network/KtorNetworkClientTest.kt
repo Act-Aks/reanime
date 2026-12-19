@@ -1,6 +1,6 @@
 package com.reanime.core.network
 
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.result.Result
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.HttpClientEngineFactory
