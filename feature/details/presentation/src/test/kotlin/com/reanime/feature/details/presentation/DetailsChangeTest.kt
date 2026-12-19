@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DetailsReducerTest {
+class DetailsChangeTest {
     @Test
     fun `episode failure does not replace loaded details`() {
         val original = DetailsScreenState(details = DetailsContentState.Content(DetailsFixtures.details()))

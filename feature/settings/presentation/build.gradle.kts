@@ -8,6 +8,7 @@ plugins {
 android { namespace = "com.reanime.feature.settings.presentation" }
 
 dependencies {
+    implementation(projects.core.screen)
     implementation(projects.core.designsystem)
     implementation(projects.feature.settings.domain)
     implementation(libs.compose.foundation)

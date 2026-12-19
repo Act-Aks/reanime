@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class HomeReducerTest {
+class HomeChangeTest {
     @Test
     fun `refresh retains visible data and failure ends the progress indicator`() {
         val content = HomeCatalogueState.Content(CatalogueHome(persistentListOf()))

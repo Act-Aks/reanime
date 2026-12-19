@@ -1,67 +1,36 @@
 package com.reanime.feature.settings.presentation
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
-import com.reanime.core.domain.model.navigation.BottomTab
 import com.reanime.core.domain.model.navigation.BottomTabLayout
-import com.reanime.core.domain.model.navigation.TabMove
 import com.reanime.core.domain.result.Result
+import com.reanime.core.screen.ScreenViewModel
 import com.reanime.feature.settings.domain.BottomTabSettingsRepository
 import com.reanime.feature.settings.domain.CatalogueSettingsRepository
-import com.reanime.feature.settings.domain.SettingsError
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-internal data class SettingsScreenState(
-    val mirror: CatalogueMirror? = null,
-    val loading: Boolean = true,
-    val saving: Boolean = false,
-    val saveError: SettingsError? = null,
-    val tabs: BottomTabLayout? = null,
-    val tabsLoading: Boolean = true,
-    val tabDraft: BottomTabLayout? = null,
-    val tabsSaving: Boolean = false,
-    val tabSaveError: SettingsError? = null
-)
-
-internal sealed interface SettingsScreenAction {
-    data class SelectMirror(val mirror: CatalogueMirror) : SettingsScreenAction
-    data object EditTabs : SettingsScreenAction
-    data object CancelTabChanges : SettingsScreenAction
-    data object ResetTabs : SettingsScreenAction
-    data object SaveTabs : SettingsScreenAction
-    data class MoveTab(val tab: BottomTab, val direction: TabMove) : SettingsScreenAction
-    data class SetTabVisible(val tab: BottomTab, val visible: Boolean) : SettingsScreenAction
-}
 
 internal class SettingsScreenViewModel(
     private val repository: CatalogueSettingsRepository,
     private val tabRepository: BottomTabSettingsRepository,
     private val savedStateHandle: SavedStateHandle
-) : ViewModel() {
-    private val mutableState = MutableStateFlow(
-        SettingsScreenState(tabDraft = savedStateHandle.get<String>(TAB_DRAFT_KEY)?.let(BottomTabLayout::decode))
-    )
-    val state = mutableState.asStateFlow()
-
+) : ScreenViewModel<SettingsScreenState, SettingsScreenAction>(
+    SettingsScreenState(tabDraft = savedStateHandle.get<String>(TAB_DRAFT_KEY)?.let(BottomTabLayout::decode))
+) {
     init {
         viewModelScope.launch {
             repository.mirror.collect { mirror ->
-                mutableState.update { it.copy(mirror = mirror, loading = false) }
+                updateState { it.copy(mirror = mirror, loading = false) }
             }
         }
         viewModelScope.launch {
             tabRepository.bottomTabs.collect { layout ->
-                mutableState.update { it.copy(tabs = layout, tabsLoading = false) }
+                updateState { it.copy(tabs = layout, tabsLoading = false) }
             }
         }
     }
 
-    fun onAction(action: SettingsScreenAction) {
+    override fun onAction(action: SettingsScreenAction) {
         when (action) {
             is SettingsScreenAction.SelectMirror -> selectMirror(action.mirror)
             SettingsScreenAction.EditTabs -> state.value.tabs?.let { updateTabDraft { it } }
@@ -76,11 +45,11 @@ internal class SettingsScreenViewModel(
     private fun selectMirror(mirror: CatalogueMirror) {
         val current = state.value
         if (current.mirror == null || current.saving || current.mirror == mirror) return
-        mutableState.update { it.copy(saving = true, saveError = null) }
+        updateState { it.copy(saving = true, saveError = null) }
         viewModelScope.launch {
             when (val result = repository.setMirror(mirror)) {
-                is Result.Success -> mutableState.update { it.copy(mirror = mirror, saving = false) }
-                is Result.Failure -> mutableState.update { it.copy(saving = false, saveError = result.error) }
+                is Result.Success -> updateState { it.copy(mirror = mirror, saving = false) }
+                is Result.Failure -> updateState { it.copy(saving = false, saveError = result.error) }
             }
         }
     }
@@ -90,7 +59,7 @@ internal class SettingsScreenViewModel(
         if (current.tabsSaving) return
         val draft = transform(current.tabDraft ?: current.tabs ?: return)
         savedStateHandle[TAB_DRAFT_KEY] = draft?.encode()
-        mutableState.update { it.copy(tabDraft = draft, tabSaveError = null) }
+        updateState { it.copy(tabDraft = draft, tabSaveError = null) }
     }
 
     private fun saveTabs() {
@@ -101,15 +70,15 @@ internal class SettingsScreenViewModel(
             updateTabDraft { null }
             return
         }
-        mutableState.update { it.copy(tabsSaving = true, tabSaveError = null) }
+        updateState { it.copy(tabsSaving = true, tabSaveError = null) }
         viewModelScope.launch {
             when (val result = tabRepository.setBottomTabs(draft)) {
                 is Result.Success -> {
                     savedStateHandle[TAB_DRAFT_KEY] = null
-                    mutableState.update { it.copy(tabsSaving = false, tabs = draft, tabDraft = null) }
+                    updateState { it.copy(tabsSaving = false, tabs = draft, tabDraft = null) }
                 }
 
-                is Result.Failure -> mutableState.update { it.copy(tabsSaving = false, tabSaveError = result.error) }
+                is Result.Failure -> updateState { it.copy(tabsSaving = false, tabSaveError = result.error) }
             }
         }
     }

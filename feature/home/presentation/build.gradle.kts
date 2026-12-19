@@ -9,6 +9,7 @@ plugins {
 android { namespace = "com.reanime.feature.home.presentation" }
 
 dependencies {
+    api(projects.core.screen)
     implementation(projects.core.designsystem)
     implementation(projects.feature.home.domain)
     implementation(libs.navigation3.runtime)

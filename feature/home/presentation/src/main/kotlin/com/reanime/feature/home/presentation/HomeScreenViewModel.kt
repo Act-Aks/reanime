@@ -1,20 +1,16 @@
 package com.reanime.feature.home.presentation
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.core.domain.model.catalogue.CatalogueMirrorPreference
 import com.reanime.core.domain.result.Result
+import com.reanime.core.screen.ScreenViewModel
 import com.reanime.feature.home.domain.CatalogueRepository
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class HomeScreenViewModel(private val repository: CatalogueRepository, mirrorPreference: CatalogueMirrorPreference) :
-    ViewModel() {
-    private val mutableState = MutableStateFlow(HomeScreenState())
-    val state = mutableState.asStateFlow()
+    ScreenViewModel<HomeScreenState, HomeScreenAction>(HomeScreenState()) {
     private var request: Job? = null
     private var requestId = 0L
 
@@ -28,7 +24,7 @@ class HomeScreenViewModel(private val repository: CatalogueRepository, mirrorPre
     }
 
     // Actions and state transitions are confined to the main thread.
-    fun onAction(action: HomeScreenAction) {
+    override fun onAction(action: HomeScreenAction) {
         when (action) {
             HomeScreenAction.Refresh, HomeScreenAction.Retry -> {
                 if (request != null) load(state.value.mirror, refresh = true)
@@ -52,6 +48,6 @@ class HomeScreenViewModel(private val repository: CatalogueRepository, mirrorPre
     }
 
     private fun change(change: HomeChange) {
-        mutableState.value = reduce(mutableState.value, change)
+        updateState { reduce(it, change) }
     }
 }

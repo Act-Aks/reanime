@@ -157,6 +157,7 @@ The implemented modules are:
 :core:domain             Shared Result/Error, anime card and mirror identities, mirror preference observation
 :core:network            NetworkClient, Ktor policy and lifecycle, catalogue/artwork bindings
 :core:designsystem       Theme tokens and reusable Compose components
+:core:screen             Shared ScreenViewModel, ScreenState, and ScreenAction contracts
 :source:reanime          Website endpoints, host allowlists, HTML parsers, source records
 :feature:home:domain     Catalogue models, errors, and repository contract
 :feature:home:data       Catalogue repository, source mapping, per-mirror cache
@@ -178,6 +179,7 @@ flowchart TD
     App --> Network[Core network]
     Presentation --> Domain[Its own feature domain]
     Presentation --> Design[Core design system]
+    Presentation --> Screen[Core screen]
     Data --> Domain
     Data --> Source
     Domain --> Shared[Core domain]
@@ -258,15 +260,19 @@ Compose interaction -> ScreenAction -> ScreenViewModel -> repository/platform ca
                               StateFlow<ScreenState> -> Compose
 ```
 
-Each feature owns explicit contracts, immutable state, deterministic transitions,
-and operation-specific concurrency. AndroidX ViewModel is a lifecycle host, not
-an alternative to MVI. No additional MVI framework is required initially.
+Home, Details, and Settings extend `:core:screen`'s `ScreenViewModel<S, A>`.
+It owns the private mutable state flow, exposes a read-only `StateFlow`, and
+provides atomic state updates and a typed `onAction` entry point. Each feature
+owns its contracts, deterministic transitions, operation-specific concurrency,
+and saved inputs. Keep state transforms pure; persistence and I/O run outside
+them. The base does not allocate a transient event channel.
 
 Contract names are feature-prefixed: `HomeScreenState`, `HomeScreenAction`,
 `HomeScreenViewModel`, and, only when needed, `HomeScreenEvent`. ScreenActions
 are incoming UI actions; ScreenEvents are transient outgoing UI commands. This
 naming replaces UiState/UiIntent/UiEffect terminology. Internal async results can
-remain separate from user actions; do not generate empty ScreenEvent contracts.
+remain separate from user actions. Put each screen state, action, and event
+contract in its own named Kotlin file; do not generate empty ScreenEvent contracts.
 
 - Model loading/content/error states without contradictory flags.
 - Debounce/cancel superseded searches; reject stale results.

@@ -1,15 +1,13 @@
 package com.reanime.feature.details.presentation
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.reanime.core.domain.result.Result
+import com.reanime.core.screen.ScreenViewModel
 import com.reanime.feature.details.domain.AnimeDetailsRepository
 import com.reanime.feature.details.domain.AnimeRequest
 import com.reanime.feature.details.domain.EpisodeRepository
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class DetailsScreenViewModel(
@@ -17,16 +15,14 @@ class DetailsScreenViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val detailsRepository: AnimeDetailsRepository,
     private val episodeRepository: EpisodeRepository
-) : ViewModel() {
-    private val mutableState = MutableStateFlow(
-        DetailsScreenState(
-            filter = EpisodeFilter.entries.firstOrNull { it.name == savedStateHandle.get<String>(FILTER_KEY) }
-                ?: EpisodeFilter.ALL,
-            selectedEpisode = savedStateHandle[EPISODE_KEY],
-            synopsisExpanded = savedStateHandle[SYNOPSIS_KEY] ?: false
-        )
+) : ScreenViewModel<DetailsScreenState, DetailsScreenAction>(
+    DetailsScreenState(
+        filter = EpisodeFilter.entries.firstOrNull { it.name == savedStateHandle.get<String>(FILTER_KEY) }
+            ?: EpisodeFilter.ALL,
+        selectedEpisode = savedStateHandle[EPISODE_KEY],
+        synopsisExpanded = savedStateHandle[SYNOPSIS_KEY] ?: false
     )
-    val state = mutableState.asStateFlow()
+) {
     private var detailsJob: Job? = null
     private var episodesJob: Job? = null
     private var detailsRequestId = 0L
@@ -37,7 +33,7 @@ class DetailsScreenViewModel(
         loadEpisodes()
     }
 
-    fun onAction(action: DetailsScreenAction) {
+    override fun onAction(action: DetailsScreenAction) {
         when (action) {
             DetailsScreenAction.Refresh -> {
                 loadDetails()
@@ -85,8 +81,7 @@ class DetailsScreenViewModel(
     }
 
     private fun change(change: DetailsChange) {
-        val next = reduce(mutableState.value, change)
-        mutableState.value = next
+        val next = updateState { reduce(it, change) }
         savedStateHandle[FILTER_KEY] = next.filter.name
         savedStateHandle[EPISODE_KEY] = next.selectedEpisode
         savedStateHandle[SYNOPSIS_KEY] = next.synopsisExpanded
