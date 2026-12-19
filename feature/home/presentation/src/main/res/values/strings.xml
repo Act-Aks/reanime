@@ -1,4 +1,5 @@
 <resources>
+    <string name="featured_anime">Featured anime</string>
   <string name="reanime_title">ReAnime</string>
   <string name="open_details">View details for %1$s</string>
   <string name="refresh">Refresh</string>

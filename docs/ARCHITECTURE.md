@@ -192,7 +192,8 @@ flowchart TD
   never depend on app or feature modules. `verifyModuleDependencies` checks declared
   project edges. Create the layer modules for new features when their work lands.
 - Home data keeps a monotonic-clock, five-minute per-mirror cache. A mutex serializes
-  fills; failures are not cached. Settings data stores the selected mirror in DataStore.
+  fills; failures are not cached. Settings data stores the selected mirror and bottom-tab
+  layout in Preferences DataStore.
 
 ### Composition and client ownership
 
@@ -217,11 +218,19 @@ Feature presentation exposes typed keys, generated serializers, and entry regist
 `ReAnimeNavigationRoot` owns independent saveable stacks for Home, Search, Library,
 and Settings, with one `NavDisplay` and per-stack saveable-state and ViewModel-store
 decorators. `AppSerializers` combines feature and app serializers for restoration;
-`ReAnimeEntries` connects callbacks. Bottom tabs appear at each root. Back pops the
-active stack, returns from the other tab roots to Home, and exits from the Home root.
-Search and Library are app-owned landing screens until their features are implemented.
+`ReAnimeEntries` connects callbacks. A floating translucent dock overlays root screens;
+their scroll content reserves clearance based on its measured height and system insets.
+Back pops the active stack, returns from the other tab roots to Home, and exits from
+the Home root. The Settings tab editor previews a draft before saving. Users can reorder
+every tab and hide Search or Library; Home and Settings are always available. Settings
+data stores stable tab IDs independently of route serializers, and the app observes the
+saved layout through a shared read-only contract. A hidden restored selection falls back
+to Home. Search and Library are app-owned landing screens until their features are implemented.
 
-The design system provides dark theme tokens and a shared loading wave. Five full-height
+The design system provides dark theme, translucent layer and scrim tokens, and shared
+UI under `core/designsystem`'s `components` package. Artwork-led screens use dark scrims;
+headings, panels, tags, notices, the floating dock, and loading states share the same color
+and spacing system. The dock uses a tint and backdrop gradient for contrast. Five full-height
 columns, each about one fifth of the placeholder's width, brighten and fade in sequence.
 A single phase is read during drawing; each skeleton clips the wave to its shape.
 With animations disabled, placeholders stay static. Existing content stays visible

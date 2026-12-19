@@ -1,4 +1,4 @@
-package com.reanime.core.designsystem
+package com.reanime.core.designsystem.components
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.dp
+import com.reanime.core.designsystem.ReAnimeLayers
 import kotlin.math.abs
 
 private const val SWEEP_DURATION_MILLIS = 1350
@@ -67,7 +68,7 @@ fun LoadingRegion(label: String, modifier: Modifier = Modifier, content: @Compos
 @Composable
 fun LoadingSkeleton(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.medium) {
     val phase = LocalSweepPhase.current
-    val base = MaterialTheme.colorScheme.surfaceContainer
+    val base = ReAnimeLayers.panel
     val highlight = MaterialTheme.colorScheme.primary
     Box(
         modifier.clip(shape).background(base).drawWithCache {

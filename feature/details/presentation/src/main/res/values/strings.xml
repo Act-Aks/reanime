@@ -11,6 +11,7 @@
   <string name="loading_details">Loading anime details…</string>
   <string name="loading_episodes">Loading episode metadata…</string>
   <string name="episodes">Episodes</string>
+  <string name="synopsis">Synopsis</string>
   <string name="show_more">Show more</string>
   <string name="show_less">Show less</string>
   <string name="all">All</string>

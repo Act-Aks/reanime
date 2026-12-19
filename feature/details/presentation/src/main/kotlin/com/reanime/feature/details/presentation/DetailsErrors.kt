@@ -1,19 +1,14 @@
 package com.reanime.feature.details.presentation
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.reanime.core.designsystem.components.ReAnimeNotice
 import com.reanime.feature.details.domain.DetailsError
 import com.reanime.feature.details.domain.EpisodeError
 
 @Composable
 internal fun DetailsFailure(message: Int, onRetry: () -> Unit) {
-    Column {
-        Text(stringResource(message))
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-    }
+    ReAnimeNotice(stringResource(message), actionLabel = stringResource(R.string.retry), onAction = onRetry)
 }
 
 internal fun DetailsError.messageResource(): Int = when (this) {

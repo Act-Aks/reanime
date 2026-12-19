@@ -6,19 +6,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,23 +29,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.reanime.core.designsystem.LoadingBar
-import com.reanime.core.designsystem.LoadingMotion
-import com.reanime.core.designsystem.LoadingRegion
-import com.reanime.core.designsystem.LoadingSkeleton
+import com.reanime.core.designsystem.LocalBottomDockClearance
+import com.reanime.core.designsystem.ReAnimeLayers
 import com.reanime.core.designsystem.ReAnimeSpacing
+import com.reanime.core.designsystem.components.LoadingBar
+import com.reanime.core.designsystem.components.LoadingMotion
+import com.reanime.core.designsystem.components.LoadingRegion
+import com.reanime.core.designsystem.components.LoadingSkeleton
+import com.reanime.core.designsystem.components.ReAnimeHeading
+import com.reanime.core.designsystem.components.ReAnimeNotice
+import com.reanime.core.designsystem.components.ReAnimePanel
+import com.reanime.core.designsystem.components.ReAnimeSectionHeading
 import com.reanime.core.domain.model.catalogue.AnimeSummary
 import com.reanime.core.domain.model.catalogue.CatalogueMirror
 import com.reanime.feature.home.domain.CatalogueHome
@@ -69,11 +73,14 @@ internal fun HomeScreen(
     val catalogue = state.catalogue
     val loading = catalogue is HomeCatalogueState.Loading ||
         (catalogue as? HomeCatalogueState.Content)?.refreshing == true
-    Scaffold { contentPadding ->
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { contentPadding ->
         LoadingMotion(loading) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(contentPadding),
-                contentPadding = PaddingValues(vertical = ReAnimeSpacing.large),
+                contentPadding = PaddingValues(
+                    top = ReAnimeSpacing.large,
+                    bottom = ReAnimeSpacing.large + LocalBottomDockClearance.current
+                ),
                 verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.section)
             ) {
                 item(key = "header") {
@@ -118,16 +125,10 @@ private fun LazyListScope.catalogueContent(
 
 @Composable
 private fun HomeHeader(loading: Boolean, onRefresh: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = ReAnimeSpacing.screen),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ReAnimeSpacing.small)
+    ReAnimeHeading(
+        stringResource(R.string.reanime_title),
+        Modifier.padding(horizontal = ReAnimeSpacing.screen)
     ) {
-        Text(
-            stringResource(R.string.reanime_title),
-            modifier = Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.headlineLarge
-        )
         TextButton(onClick = onRefresh, enabled = !loading) { Text(stringResource(R.string.refresh)) }
     }
 }
@@ -137,8 +138,8 @@ private fun HomeSkeleton() {
     LoadingRegion(stringResource(R.string.loading_catalogue)) {
         Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.section)) {
             LoadingSkeleton(
-                Modifier.padding(horizontal = ReAnimeSpacing.screen).fillMaxWidth().aspectRatio(FEATURED_ASPECT_RATIO),
-                shape = MaterialTheme.shapes.large
+                Modifier.padding(horizontal = ReAnimeSpacing.screen).fillMaxWidth().height(FeaturedMinHeight),
+                shape = MaterialTheme.shapes.extraLarge
             )
             Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium)) {
                 LoadingSkeleton(
@@ -168,7 +169,10 @@ private fun PosterSkeleton() {
 private fun LazyListScope.catalogueSections(home: CatalogueHome, onAnimeSelected: (String) -> Unit) {
     if (home.sections.isEmpty()) {
         item(key = "empty") {
-            Text(stringResource(R.string.empty_catalogue), Modifier.padding(horizontal = ReAnimeSpacing.screen))
+            ReAnimeNotice(
+                stringResource(R.string.empty_catalogue),
+                Modifier.padding(horizontal = ReAnimeSpacing.screen)
+            )
         }
     }
     home.sections.asSequence().flatMap { it.anime.asSequence() }.firstOrNull { it.posterUrl != null }?.let { featured ->
@@ -176,12 +180,9 @@ private fun LazyListScope.catalogueSections(home: CatalogueHome, onAnimeSelected
     }
     items(home.sections, key = { it.kind.name }) { section ->
         Column(verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.medium)) {
-            Text(
-                text = stringResource(section.kind.titleResource()),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier
-                    .padding(horizontal = ReAnimeSpacing.screen)
-                    .semantics { heading() }
+            ReAnimeSectionHeading(
+                stringResource(section.kind.titleResource()),
+                Modifier.padding(horizontal = ReAnimeSpacing.screen)
             )
             LazyRow(
                 contentPadding = PaddingValues(horizontal = ReAnimeSpacing.screen),
@@ -199,8 +200,8 @@ private fun FeaturedAnime(anime: AnimeSummary, onClick: () -> Unit) {
     Box(
         Modifier.padding(horizontal = ReAnimeSpacing.screen)
             .fillMaxWidth()
-            .aspectRatio(FEATURED_ASPECT_RATIO)
-            .clip(MaterialTheme.shapes.large)
+            .heightIn(min = FeaturedMinHeight)
+            .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
     ) {
@@ -211,15 +212,18 @@ private fun FeaturedAnime(anime: AnimeSummary, onClick: () -> Unit) {
             alignment = Alignment.TopCenter,
             modifier = Modifier.matchParentSize()
         )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))))
-        Text(
-            anime.title,
-            Modifier.align(Alignment.BottomStart).padding(ReAnimeSpacing.large),
-            color = Color.White,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        Box(Modifier.matchParentSize().background(ReAnimeLayers.artworkScrim()))
+        Column(
+            Modifier.align(Alignment.BottomStart).padding(ReAnimeSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.extraSmall)
+        ) {
+            Text(
+                stringResource(R.string.featured_anime),
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge
+            )
+            Text(anime.title, color = Color.White, style = MaterialTheme.typography.headlineSmall, maxLines = 3)
+        }
     }
 }
 
@@ -231,7 +235,7 @@ private fun AnimePoster(anime: AnimeSummary, onClick: () -> Unit) {
             .width(PosterWidth)
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
     ) {
-        Card {
+        ReAnimePanel {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -258,8 +262,8 @@ private fun AnimePoster(anime: AnimeSummary, onClick: () -> Unit) {
 }
 
 private val PosterWidth = 112.dp
+private val FeaturedMinHeight = 220.dp
 private const val POSTER_ASPECT_RATIO = 2f / 3f
-private const val FEATURED_ASPECT_RATIO = 1.95f
 private const val POSTER_PLACEHOLDER_COUNT = 3
 private const val POSTER_TITLE_PLACEHOLDER_WIDTH = 0.92f
 private const val POSTER_CAPTION_PLACEHOLDER_WIDTH = 0.56f

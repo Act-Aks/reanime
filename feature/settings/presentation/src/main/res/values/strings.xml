@@ -11,4 +11,24 @@
     <string name="settings_save_failure">Couldn’t save the mirror. Select it again to retry.</string>
     <string name="settings_about">About this build</string>
     <string name="settings_about_summary">App information and catalogue diagnostics</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_bottom_tabs">Bottom tabs</string>
+    <string name="settings_bottom_tabs_summary">Choose the order of your tabs and which optional tabs appear in the dock.</string>
+    <string name="settings_tab_preview">Dock preview</string>
+    <string name="settings_edit_tabs">Edit bottom tabs</string>
+    <string name="settings_tab_required">Always visible</string>
+    <string name="settings_tab_visibility">Show %1$s in the dock</string>
+    <string name="settings_tab_move_up">Move %1$s up</string>
+    <string name="settings_tab_move_down">Move %1$s down</string>
+    <string name="settings_reset_tabs">Reset to default</string>
+    <string name="settings_save_tabs">Save layout</string>
+    <string name="settings_cancel_tabs">Cancel</string>
+    <string name="settings_tabs_read_failure">Couldn’t read the saved tab layout. ReAnime will try again shortly.</string>
+    <string name="settings_tabs_save_failure">Couldn’t save the tab layout. Your changes are still here; try saving again.</string>
+    <string name="settings_tabs_saving">Saving tab layout…</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_settings">Settings</string>
 </resources>

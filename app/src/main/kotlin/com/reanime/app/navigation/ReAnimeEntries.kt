@@ -2,26 +2,33 @@ package com.reanime.app.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.reanime.app.R
+import com.reanime.core.designsystem.LocalBottomDockClearance
 import com.reanime.core.designsystem.ReAnimeSpacing
+import com.reanime.core.designsystem.components.ReAnimeHeading
+import com.reanime.core.designsystem.components.ReAnimeNotice
+import com.reanime.core.domain.model.navigation.BottomTab
 import com.reanime.feature.details.presentation.navigation.AnimeDetailsKey
 import com.reanime.feature.details.presentation.navigation.detailsEntries
 import com.reanime.feature.home.presentation.navigation.homeEntries
+import com.reanime.feature.settings.presentation.navigation.bottomTabAppearance
 import com.reanime.feature.settings.presentation.navigation.settingsEntries
 import kotlinx.serialization.Serializable
 
@@ -34,33 +41,52 @@ internal data object LibraryLanding : NavKey
 internal fun EntryProviderScope<NavKey>.reAnimeEntries(
     onOpenFromHome: (NavKey) -> Unit,
     onAbout: () -> Unit,
+    onHome: () -> Unit,
     onBack: () -> Unit
 ) {
     homeEntries { id, mirror -> onOpenFromHome(AnimeDetailsKey(id, mirror.name)) }
     settingsEntries(onAbout)
-    entry<SearchLanding> { InfoScreen(R.string.tab_search, R.string.search_pending) }
-    entry<LibraryLanding> { InfoScreen(R.string.tab_library, R.string.library_pending) }
-    entry<About> { InfoScreen(R.string.about_title, R.string.about_description, onBack) }
+    entry<SearchLanding> { PendingTabScreen(BottomTab.SEARCH, R.string.search_pending, onHome) }
+    entry<LibraryLanding> { PendingTabScreen(BottomTab.LIBRARY, R.string.library_pending, onHome) }
+    entry<About> { InfoScreen(stringResource(R.string.about_title), R.string.about_description, R.string.back, onBack) }
     detailsEntries(onBack) {
-        InfoScreen(R.string.invalid_destination, R.string.invalid_destination_message, onBack)
+        InfoScreen(
+            stringResource(R.string.invalid_destination),
+            R.string.invalid_destination_message,
+            R.string.back,
+            onBack
+        )
     }
 }
 
 @Composable
-private fun InfoScreen(title: Int, message: Int, onBack: (() -> Unit)? = null) {
-    Scaffold { contentPadding ->
+private fun PendingTabScreen(tab: BottomTab, message: Int, onHome: () -> Unit) {
+    val appearance = bottomTabAppearance(tab)
+    InfoScreen(appearance.label, message, R.string.browse_home, onHome, appearance.icon)
+}
+
+@Composable
+private fun InfoScreen(title: String, message: Int, actionLabel: Int, onAction: () -> Unit, icon: Painter? = null) {
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { contentPadding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(contentPadding)
-                .verticalScroll(rememberScrollState()).padding(ReAnimeSpacing.screen),
-            verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.large)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ReAnimeSpacing.screen)
+                .padding(
+                    top = ReAnimeSpacing.screen,
+                    bottom = ReAnimeSpacing.screen + LocalBottomDockClearance.current
+                ),
+            verticalArrangement = Arrangement.spacedBy(ReAnimeSpacing.section)
         ) {
-            Text(
-                stringResource(title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+            ReAnimeHeading(title)
+            ReAnimeNotice(
+                stringResource(message),
+                actionLabel = stringResource(actionLabel),
+                onAction = onAction
             )
-            Text(stringResource(message), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (onBack != null) Button(onClick = onBack) { Text(stringResource(R.string.back)) }
         }
     }
 }
