@@ -524,9 +524,9 @@ wholesale:
 
 JDK 17 is the sole Gradle runtime, build-logic toolchain, compilation target, and
 JVM test runtime. The version catalog pins the tools, compile SDK 37.1, target
-SDK 36, and min SDK 26. The wrapper pins its distribution checksum; CI also
-validates the wrapper JAR. The daemon JVM criteria pin major version 17. Compose
-and Coil declare API 37.1 as their minimum compile SDK.
+SDK 36, and min SDK 26. The wrapper pins Gradle 9.9.4 and its distribution
+checksum; CI also validates the wrapper JAR. The daemon JVM criteria pin major
+version 17. Compose and Coil declare API 37.1 as their minimum compile SDK.
 
 ktlint and Detekt run through the Gradle build. Kotlin compilation and Android Lint
 remain required for compiler and Android API checks.
