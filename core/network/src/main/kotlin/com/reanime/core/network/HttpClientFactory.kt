@@ -8,7 +8,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.UserAgent
 
 /** Every call creates an independent, credential-free client. No automatic retries or redirects. */
-fun createHttpClient(userAgent: String): HttpClient = createHttpClient(userAgent, OkHttp) {
+internal fun createHttpClient(userAgent: String): HttpClient = createHttpClient(userAgent, OkHttp) {
     config { retryOnConnectionFailure(false) }
 }
 

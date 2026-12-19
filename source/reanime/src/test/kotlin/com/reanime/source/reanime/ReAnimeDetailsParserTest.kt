@@ -1,9 +1,7 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.anime.AnimeRequest
-import com.reanime.core.model.anime.DetailsError
-import com.reanime.core.model.catalogue.CatalogueMirror
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.result.Result
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReAnimeDetailsParserTest {
-    private val request = AnimeRequest("moon-garden-abc123", CatalogueMirror.CZ)
+    private val request = ReAnimeRequest("moon-garden-abc123", CatalogueMirror.CZ)
     private val parser = ReAnimeDetailsParser()
 
     @Test
@@ -29,7 +27,7 @@ class ReAnimeDetailsParserTest {
     @Test
     fun `wrong anime canonical is rejected`() {
         assertEquals(
-            Result.Failure(DetailsError.IDENTITY_MISMATCH),
+            Result.Failure(ReAnimeSourceError.IDENTITY_MISMATCH),
             parser.parse(detailsFixture().replace("/anime/moon-garden-abc123", "/anime/another-123"), request)
         )
     }
@@ -37,11 +35,11 @@ class ReAnimeDetailsParserTest {
     @Test
     fun `missing structure and challenges are not valid details`() {
         assertEquals(
-            Result.Failure(DetailsError.LAYOUT_CHANGED),
+            Result.Failure(ReAnimeSourceError.LAYOUT_CHANGED),
             parser.parse("<main><h1>Unknown</h1></main>", request)
         )
         assertEquals(
-            Result.Failure(DetailsError.ACCESS_BLOCKED),
+            Result.Failure(ReAnimeSourceError.ACCESS_BLOCKED),
             parser.parse("<title>Just a moment...</title>", request)
         )
     }

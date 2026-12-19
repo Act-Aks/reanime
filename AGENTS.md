@@ -46,21 +46,32 @@ dependency. Koin's experimental Navigation 3 registration API is not required.
 - Keep external DTOs, HTML nodes, database entities, and Media3 implementation
   details out of screen contracts.
 - Screens depend on feature state and callbacks, not repositories or HTTP clients.
-- Screen features are separated by responsibility (`:feature:home`, then search,
-  details, etc. as implemented); do not recreate a catch-all browse module.
+- Each feature owns `feature/<name>/domain`, `data`, and `presentation` Gradle
+  modules. Domain owns models, repository contracts, errors, and business rules.
+  Data implements those contracts and maps source or storage records. Presentation
+  owns Compose, MVI, ViewModels, and its Navigation 3 destinations.
+- Feature domain depends only on shared domain contracts. Feature data depends on
+  its own domain and the needed source/storage; presentation depends on its own
+  domain and shared UI. Features do not import other features. Core and source
+  modules never depend on a feature or the app. `verifyModuleDependencies` checks
+  these project dependency rules.
 - `:core:network` owns Ktor construction, shared transport policy, HTTP-level
   failures, qualified clients, lifecycle, and network DI. Sources receive its
   NetworkClient contract; features receive repositories, not raw clients.
-- Use `com.reanime.core.model.result.Result<D, E : Error>` and its shared Error
+- Use `com.reanime.core.domain.result.Result<D, E : Error>` and its shared Error
   marker. Feature/domain errors implement Error; do not create duplicate result
   hierarchies. Import the app Result explicitly instead of kotlin.Result.
-- Translate transport errors at the source/domain boundary. Do not expose network
-  exceptions to UI, swallow cancellation, or convert programming defects to errors.
+- Translate transport errors in the source and map source errors to feature domain
+  errors in data. Do not expose network exceptions to UI, swallow cancellation,
+  or convert programming defects to errors.
 - Repositories map remote/local representations into app-owned models.
 - Keep Re:ANIME request/parsing logic inside the source integration boundary.
 - Use focused use cases where they add business logic; do not wrap every call.
-- Prefer constructor injection. Resolve Koin dependencies at composition roots
-  and feature entry points, not from domain/business logic.
+- Use constructor injection for runtime services. Feature data and presentation
+  own their Koin definitions; source and network own theirs. Only `:app` assembles
+  and starts the production graph. Keep bindings lazy and resolve ViewModels at
+  decorated navigation entries. Do not look up services from business logic.
+  Shared values, types, and Composables are normal compile-time dependencies.
 - Avoid speculative extension frameworks, generic base classes, and needless modules.
 
 ## MVI rules
@@ -97,6 +108,9 @@ UiEffect naming or empty event contracts for features with no outgoing events.
 - Use stable item identities, appropriate artwork sizes, and meaningful semantics.
 - Support font scaling, TalkBack, system insets, cutouts, and reduced motion.
 - Use serializable Navigation 3 keys containing IDs, not complete models or stream URLs.
+- Feature presentation registers its own keys, generated serializers, and entries.
+  App navigation combines serializers and entries, owns the stack and back behavior,
+  and connects cross-feature actions through callbacks.
 - Scope ViewModels and saveable state to navigation entries; preserve tab stacks.
 - Test predictive back, repeated detail entries, rotation, and process restoration.
 - Keep experimental Styles usage, if approved after evaluation, inside the design system.
@@ -153,7 +167,8 @@ UiEffect naming or empty event contracts for features with no outgoing events.
   convention-plugin aliases, and SDK/JVM/application metadata in the catalog.
   Modules apply `alias(libs.plugins.reanime...)`; do not reintroduce precompiled
   script conventions or duplicate SDK/dependency versions in plugin classes.
-- Check in the Gradle wrapper; pin a compatible JDK/toolchain locally and in CI.
+- Check in the checksum-pinned Gradle wrapper. JDK 17 is the sole local and CI
+  Gradle runtime, build-logic toolchain, compilation target, and test JDK.
 - Use a small included `build-logic` build for repeated module conventions.
 - Follow the selected AGP's Kotlin setup; do not blindly mix legacy Kotlin Android
   plugin configuration with newer built-in Kotlin support.
@@ -185,7 +200,7 @@ their modules land, and document their exact invocations.
 
 ## GitHub releases and updates
 
-- Use Conventional Commits (`type(scope): summary`) as documented in CONTRIBUTING.md.
+- Use Conventional Commits (`type(scope): summary`) as documented in `docs/CONTRIBUTING.md`.
   PR titles must follow the same convention so future squash-merge release analysis
   sees the correct type. Do not create release tags or push without authorization.
 

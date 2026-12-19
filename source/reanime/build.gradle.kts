@@ -3,10 +3,11 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.core.model)
+    implementation(projects.core.domain)
     implementation(projects.core.network)
     implementation(libs.ksoup)
     implementation(libs.coroutines.core)
+    implementation(libs.koin.core)
 }
 
 tasks.register<JavaExec>("probeCatalogue") {

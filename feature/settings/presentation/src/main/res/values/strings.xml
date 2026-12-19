@@ -1,0 +1,14 @@
+<resources>
+    <string name="settings_heading">Settings</string>
+    <string name="settings_catalogue">Catalogue</string>
+    <string name="settings_mirror_description">Choose the Re:ANIME website mirror used to browse the catalogue.</string>
+    <string name="settings_mirror_cz" translatable="false">reanime.cz</string>
+    <string name="settings_mirror_bz" translatable="false">reanime.bz</string>
+    <string name="settings_mirror_wtf" translatable="false">reanime.wtf</string>
+    <string name="settings_loading">Loading settings…</string>
+    <string name="settings_saving">Saving catalogue mirror…</string>
+    <string name="settings_read_failure">Couldn’t read the saved mirror. ReAnime will try again shortly.</string>
+    <string name="settings_save_failure">Couldn’t save the mirror. Select it again to retry.</string>
+    <string name="settings_about">About this build</string>
+    <string name="settings_about_summary">App information and catalogue diagnostics</string>
+</resources>

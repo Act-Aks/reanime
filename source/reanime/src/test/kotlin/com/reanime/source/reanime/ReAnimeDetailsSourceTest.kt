@@ -1,10 +1,7 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.anime.AnimeRequest
-import com.reanime.core.model.anime.DetailsError
-import com.reanime.core.model.anime.EpisodeError
-import com.reanime.core.model.catalogue.CatalogueMirror
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.result.Result
 import com.reanime.core.network.NetworkClient
 import com.reanime.core.network.NetworkError
 import kotlinx.coroutines.CancellationException
@@ -14,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReAnimeDetailsSourceTest {
-    private val request = AnimeRequest("moon-garden-abc123", CatalogueMirror.BZ)
+    private val request = ReAnimeRequest("moon-garden-abc123", CatalogueMirror.BZ)
 
     @Test
     fun `details and episodes request only their selected mirror HTML pages`() = runTest {
@@ -40,8 +37,8 @@ class ReAnimeDetailsSourceTest {
         }
         listOf("../evil", "id?ep=2", "id/123", "", "x".repeat(201)).forEach { id ->
             val invalid = request.copy(animeId = id)
-            assertEquals(Result.Failure(DetailsError.INVALID_ID), ReAnimeDetailsSource(network).details(invalid))
-            assertEquals(Result.Failure(EpisodeError.INVALID_ID), ReAnimeEpisodeSource(network).episodes(invalid))
+            assertEquals(Result.Failure(ReAnimeSourceError.INVALID_ID), ReAnimeDetailsSource(network).details(invalid))
+            assertEquals(Result.Failure(ReAnimeSourceError.INVALID_ID), ReAnimeEpisodeSource(network).episodes(invalid))
         }
         assertEquals(0, requests)
     }
@@ -49,15 +46,31 @@ class ReAnimeDetailsSourceTest {
     @Test
     fun `domain errors distinguish not found blocked and rate limited`() = runTest {
         val cases = listOf(
-            Triple(NetworkError.Http(404), DetailsError.NOT_FOUND, EpisodeError.NOT_FOUND),
-            Triple(NetworkError.Http(403), DetailsError.ACCESS_BLOCKED, EpisodeError.ACCESS_BLOCKED),
-            Triple(NetworkError.Http(429), DetailsError.RATE_LIMITED, EpisodeError.RATE_LIMITED),
-            Triple(NetworkError.Http(503), DetailsError.SOURCE_UNAVAILABLE, EpisodeError.SOURCE_UNAVAILABLE),
-            Triple(NetworkError.Timeout, DetailsError.TIMEOUT, EpisodeError.TIMEOUT),
-            Triple(NetworkError.Connection, DetailsError.NETWORK, EpisodeError.NETWORK),
-            Triple(NetworkError.ResponseTooLarge, DetailsError.RESPONSE_TOO_LARGE, EpisodeError.RESPONSE_TOO_LARGE),
-            Triple(NetworkError.InvalidRequest, DetailsError.UNEXPECTED_RESPONSE, EpisodeError.UNEXPECTED_RESPONSE),
-            Triple(NetworkError.UnexpectedResponse, DetailsError.UNEXPECTED_RESPONSE, EpisodeError.UNEXPECTED_RESPONSE)
+            Triple(NetworkError.Http(404), ReAnimeSourceError.NOT_FOUND, ReAnimeSourceError.NOT_FOUND),
+            Triple(NetworkError.Http(403), ReAnimeSourceError.ACCESS_BLOCKED, ReAnimeSourceError.ACCESS_BLOCKED),
+            Triple(NetworkError.Http(429), ReAnimeSourceError.RATE_LIMITED, ReAnimeSourceError.RATE_LIMITED),
+            Triple(
+                NetworkError.Http(503),
+                ReAnimeSourceError.SOURCE_UNAVAILABLE,
+                ReAnimeSourceError.SOURCE_UNAVAILABLE
+            ),
+            Triple(NetworkError.Timeout, ReAnimeSourceError.TIMEOUT, ReAnimeSourceError.TIMEOUT),
+            Triple(NetworkError.Connection, ReAnimeSourceError.NETWORK, ReAnimeSourceError.NETWORK),
+            Triple(
+                NetworkError.ResponseTooLarge,
+                ReAnimeSourceError.RESPONSE_TOO_LARGE,
+                ReAnimeSourceError.RESPONSE_TOO_LARGE
+            ),
+            Triple(
+                NetworkError.InvalidRequest,
+                ReAnimeSourceError.UNEXPECTED_RESPONSE,
+                ReAnimeSourceError.UNEXPECTED_RESPONSE
+            ),
+            Triple(
+                NetworkError.UnexpectedResponse,
+                ReAnimeSourceError.UNEXPECTED_RESPONSE,
+                ReAnimeSourceError.UNEXPECTED_RESPONSE
+            )
         )
         cases.forEach { (error, details, episodes) ->
             val network = NetworkClient { Result.Failure(error) }

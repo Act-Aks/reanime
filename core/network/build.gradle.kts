@@ -3,8 +3,8 @@ plugins {
 }
 
 dependencies {
-    api(projects.core.model)
-    api(libs.ktor.client.core)
+    api(projects.core.domain)
+    implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.koin.core)
     implementation(libs.coroutines.core)

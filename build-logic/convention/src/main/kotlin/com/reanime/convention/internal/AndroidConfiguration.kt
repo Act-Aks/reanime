@@ -16,8 +16,12 @@ internal fun CommonExtension.configureAndroid(project: Project) {
     }
     lint.warningsAsErrors = true
     // Keep upgrade advice visible without making deterministic CI depend on
-    // whether an upstream author has published a release since our last build.
-    lint.informational += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+    // whether an upstream author has published a release since the last build.
+    lint.informational += setOf(
+        "GradleDependency",
+        "NewerVersionAvailable",
+        "AndroidGradlePluginVersion"
+    )
 }
 
 internal fun Project.configureKotlinToolchain() {

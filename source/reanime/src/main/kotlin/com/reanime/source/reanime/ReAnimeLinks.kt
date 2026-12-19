@@ -1,22 +1,27 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.model.catalogue.isCatalogueAnimeId
 import java.net.URI
 import java.net.URISyntaxException
+
+internal val CatalogueMirror.host: String
+    get() = when (this) {
+        CatalogueMirror.CZ -> "reanime.cz"
+        CatalogueMirror.BZ -> "reanime.bz"
+        CatalogueMirror.WTF -> "reanime.wtf"
+    }
 
 internal object ReAnimeLinks {
     private val sourceHosts = CatalogueMirror.entries.map { it.host }.toSet()
     private val artworkHosts = setOf("s4.anilist.co", "image.tmdb.org", "artworks.thetvdb.com")
     private val animePath = Regex("/(?:anime|watch)/([a-z0-9]+(?:-[a-z0-9]+)*)/?")
-    private val sourceId = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
     private val episodeNumber = Regex("(?:0|[1-9][0-9]{0,5})(?:\\.[0-9]{1,3})?")
-
-    fun isAnimeId(value: String): Boolean = value.length <= MAX_ID_LENGTH && sourceId.matches(value)
 
     fun animeId(href: String, mirror: CatalogueMirror): String? {
         val uri = parse(href)?.let { URI("https://${mirror.host}").resolve(it) }
         return uri?.takeIf { it.isTrustedHttps(sourceHosts) }
-            ?.rawPath?.let(animePath::matchEntire)?.groupValues?.get(1)?.takeIf(::isAnimeId)
+            ?.rawPath?.let(animePath::matchEntire)?.groupValues?.get(1)?.takeIf(::isCatalogueAnimeId)
     }
 
     fun episodeNumber(href: String, mirror: CatalogueMirror, expectedAnimeId: String): String? {
@@ -44,5 +49,4 @@ internal object ReAnimeLinks {
     }
 
     private const val HTTPS_PORT = 443
-    private const val MAX_ID_LENGTH = 200
 }

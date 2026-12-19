@@ -11,7 +11,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 class KotlinLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        applyPlugins("kotlin-jvm", "java-library", "android-lint", "reanime-kotlin-quality")
+        applyPlugins("kotlin-jvm", "android-lint", "reanime-kotlin-quality")
         extensions.configure<KotlinJvmProjectExtension> {
             jvmToolchain(intVersion("projectJavaVersion"))
         }

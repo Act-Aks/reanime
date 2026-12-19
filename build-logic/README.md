@@ -10,17 +10,15 @@ This included build follows the compiled convention-plugin structure of
 It defines:
 
 - External library/plugin versions and plugin implementation dependencies.
-- Compile/minimum/target SDK levels and JVM toolchain.
-- Compile-SDK minor level and the Gradle runtime JDK (`projectBuildJavaVersion`),
-  separately from the compilation toolchain (`projectJavaVersion`).
+- Compile/minimum/target SDK levels and compile-SDK minor level.
+- Java 17 (`projectJavaVersion`) for compilation and tests.
 - Application display name, application ID, and development version metadata.
 - Versionless `reanime-*` aliases for our convention plugins.
 
 The Gradle wrapper version/checksum remains in its standard wrapper properties.
-The CI workflow reads runtime/toolchain JDKs and the full compile-SDK version from
-the catalog, installs the exact SDK package, and exposes both JDKs to Gradle.
-Current settings are build JDK 21, toolchain 17, compile SDK 37.0, target 36, and
-minimum 26. Release version overrides/allocation are not implemented;
+The daemon JVM criteria pin Java 17. CI validates the catalog, sets up JDK 17
+once, and installs the exact SDK package (compile 37.1, target 36, minimum 26).
+Release version overrides/allocation are not implemented;
 the current catalog version is a development value, not a release allocator.
 
 ## How it works
@@ -45,16 +43,17 @@ dependencies in `convention/build.gradle.kts`.
 | `reanime-android-compose` | Compose compiler/build feature and BOM |
 | `reanime-android-compose-di` | Shared Koin Android/Compose dependencies |
 | `reanime-android-testing` | JUnit and coroutine test dependencies |
-| `reanime-kotlin-quality` | Pinned ktlint and isolated syntax-only Detekt |
+| `reanime-kotlin-quality` | Pinned ktlint and Detekt Gradle integration |
 | `reanime-kotlin-library` | JVM library, catalog JVM toolchain, JUnit/coroutine tests, quality checks, standalone Android Lint |
 
 Apply the Android base plugin before Compose/DI/testing conventions. Keep feature
 dependencies in their modules. Add Room/network conventions when those modules
 actually exist; do not create unused plugin scaffolding.
 
-Catalogue JVM modules (`core:model`, `core:network`, `core:data`, `source:reanime`) use the Kotlin
-library convention, not Android library/Compose plugins. Their tests and lint are
-explicitly included in `verifyFoundation`; live website probes are not.
+Core domain/network, the Re:ANIME source, and each feature’s domain/data use the
+Kotlin library convention. Feature presentation uses Android/Compose conventions.
+Their checks and the project dependency rules run in `verifyFoundation`. Live
+website probes are opt-in.
 
 ## Adding or changing a convention
 
@@ -73,12 +72,11 @@ release build behavior can remain in the application module.
 ## Quality policy
 
 ktlint checks handwritten Kotlin and build scripts, excluding generated/build output.
-Included build root/convention formatting and plugin validation are part of the
+Included build convention formatting and plugin validation are part of the
 foundation gate. Formatting is explicit; CI never edits source.
 
-Detekt 1.23.8 runs in an isolated CLI process because its stable Gradle integration
-targets an older AGP/Kotlin combination. It is syntax-only: Kotlin compilation and
-Android Lint are still required, and current Kotlin compiler type analysis is not claimed.
+Detekt analyzes Kotlin through the shared quality convention. Kotlin compilation
+and Android Lint remain required.
 
 Android Lint warnings fail verification, except dependency/tool upgrade advice is
 kept visible as informational (`GradleDependency`, `NewerVersionAvailable`, and

@@ -1,7 +1,7 @@
 # Re:ANIME Android architecture
 
-Status: home-catalogue, anime-details, and episode-metadata integration implemented
-with live JVM fetch/parse proofs. Full Android UI/navigation and media features unverified.
+Status: home catalogue, anime details, and episode metadata are implemented and
+smoke-tested on an Android emulator. Physical-device and media verification are pending.
 
 This document records agreed requirements, recommended implementation choices,
 and outstanding validation. `AGENTS.md` provides day-to-day contribution rules.
@@ -92,8 +92,9 @@ remain unverified. Mirrors may share failing backend dependencies.
 - HTML reads are bounded to 2 MiB plus one overflow byte, have explicit timeouts,
   validate HTTP/content type, and parse off the main thread. Failures map to typed
   errors without exposing raw responses, exception messages, or sensitive URLs.
-- Android-device catalogue/artwork verification, details/search/episode requests,
-  stream resolution, native playback, and offline downloading are not proved yet.
+- This initial proof covered catalogue HTML. Later milestone notes record
+  Android catalogue/artwork and details/episode verification. Search, stream
+  resolution, playback, and offline downloading require separate validation.
 
 ### Gate before full feature investment
 
@@ -149,75 +150,90 @@ Keep experimentation inside the design-system boundary and record the outcome.
 
 ## 4. Module layout and dependency direction
 
-Start small and split only at useful ownership/build boundaries:
+The implemented modules are:
 
 ```text
-:app                    App setup, Koin wiring, navigation, platform entry points
-:core:model             Models/contracts and shared Result/Error
-:core:network           Shared Ktor clients, transport policy/errors, network DI
-:core:data              Repositories, Room, DataStore, cache policy
-:core:designsystem      Theme tokens and reusable accessible Compose components
-:source:reanime         Source endpoints, DTOs, parsing, mirrors, error mapping
-:feature:home           Home catalogue MVI, UI, tests
-:feature:search         Search MVI/UI when implemented
-:feature:details        Anime metadata and episode browsing MVI/UI
-:feature:library        Library MVI/UI when implemented
-:feature:settings       Settings MVI/UI when implemented
-:feature:player         Player MVI, controls, playback/session integration
-:feature:downloads      Download orchestration boundary, offline library UI/MVI
-:feature:updates        Release discovery, verification, APK transfer, update UI/MVI
-build-logic/            Included build for Gradle conventions
+:app                     Application startup, production Koin graph, Navigation 3 root
+:core:domain             Shared Result/Error, anime card and mirror identities, mirror preference observation
+:core:network            NetworkClient, Ktor policy and lifecycle, catalogue/artwork bindings
+:core:designsystem       Theme tokens and reusable Compose components
+:source:reanime          Website endpoints, host allowlists, HTML parsers, source records
+:feature:home:domain     Catalogue models, errors, and repository contract
+:feature:home:data       Catalogue repository, source mapping, per-mirror cache
+:feature:home:presentation  Home MVI, Compose, route key, serializers, and entries
+:feature:details:domain  Anime details and episode models, errors, and repository contracts
+:feature:details:data    Details and episode repository adapter and source mapping
+:feature:details:presentation  Details MVI, Compose, route key, serializers, and entries
+:feature:settings:domain  Settings repository and write errors
+:feature:settings:data    Preferences DataStore adapter and shared mirror binding
+:feature:settings:presentation  Settings MVI, Compose, route key, serializers, and entry
+build-logic/:convention  Included build for catalog-driven Gradle conventions
 ```
 
-This is a target layout, not a requirement to create empty modules immediately.
-Wire only modules required by each milestone.
+```mermaid
+flowchart TD
+    App[App composition] --> Presentation[Feature presentation]
+    App --> Data[Feature data]
+    App --> Source[Re:ANIME source]
+    App --> Network[Core network]
+    Presentation --> Domain[Its own feature domain]
+    Presentation --> Design[Core design system]
+    Data --> Domain
+    Data --> Source
+    Domain --> Shared[Core domain]
+    Source --> Network
+    Source --> Shared
+    Network --> Shared
+```
 
-- Features depend on app-owned models and repository/application APIs.
-- `core:data` implements repositories using `source:reanime` and local stores.
-- `source:reanime` depends on model contracts and `core:network`, never features or Room.
-- `core:network` depends on model Result/Error and transport/DI libraries, never
-  catalogue/source implementations or screen features.
-- App is the composition root and owns cross-feature navigation.
-- Design system contains no networking, persistence, or source-specific logic.
-- Keep public repository APIs distinct from their implementations; extract a
-  separate API/domain module only when size/dependency pressure justifies it.
-- Avoid feature-to-feature implementation dependencies; connect through app
-  navigation and narrowly shared contracts.
+- Domain is Kotlin/JVM and contains no Android, storage, source, or DI implementation.
+  Catalogue data adapters are Kotlin/JVM; Settings data uses Android Preferences DataStore.
+- Features have no dependencies on one another. Shared core and source modules
+  never depend on app or feature modules. `verifyModuleDependencies` checks declared
+  project edges. Create the layer modules for new features when their work lands.
+- Home data keeps a monotonic-clock, five-minute per-mirror cache. A mutex serializes
+  fills; failures are not cached. Settings data stores the selected mirror in DataStore.
 
-Current catalogue slice uses JVM-only `:core:model`, `:core:network`, `:core:data`,
-and `:source:reanime`, with a catalog-driven `reanime-kotlin-library` convention.
-`core:model` temporarily houses the narrow CatalogueRepository contract alongside
-immutable persistent catalogue collections; it does not depend on source or data
-implementations. `core:data` implements the contract with a monotonic-clock,
-five-minute, per-mirror cache and serializes cache fills through a mutex. Failures
-are not cached. Extract a dedicated API/domain module only when justified.
+### Composition and client ownership
 
-The app composition root loads `networkModule(userAgent)`, catalogue bindings, and
-home bindings through Koin. Home depends only on model/repository contracts, not
-source or network implementations. Ktor engines, timeout/redirect/retry policies,
-bounded HTML reads, response validation, and generic HTTP/I/O failures live in
-`core:network`. `NetworkClient.getHtml` is the current narrow transport contract;
-do not build an unused generic request framework for future features.
+`ReAnimeApplication` installs the production Koin module list from
+[`AppModules.kt`](../app/src/main/kotlin/com/reanime/app/di/AppModules.kt).
+Each network, source, data, and presentation module owns its bindings; the app
+assembles them. Registration is lazy and starts no I/O. Resolve a ViewModel at its
+Navigation 3 entry; inject repositories and sources through constructors. Shared
+value types and Compose components are normal compile-time dependencies.
 
-The source receives NetworkClient, constructs the selected mirror's endpoint,
-parses through Ksoup off the main thread, and translates NetworkError to its
-CatalogueError. No Ktor client is constructed in source or screen code. The app
-provides a version-derived User-Agent through BuildConfig instead of hardcoding
-the application version inside a source.
+`NetworkClient.getHtml` is the narrow transport boundary. The network module owns
+bounded reads, timeouts, redirect/retry policy, response validation, and transport
+failures. The source owns hostnames, URLs, parsing, and source-level errors. Feature
+repositories map those into feature-owned models and errors. The app supplies a
+version-derived user agent. Coil resolves only the separately qualified artwork
+client. Neither client persists credentials or follows redirects/retries automatically;
+closing the graph closes its created clients and their engines.
 
-The network module owns independently qualified CATALOGUE and ARTWORK clients.
-Coil receives the artwork client at the application composition root. Both clients
-are credential-free, do not automatically follow redirects/retry, and close when
-their Koin application closes. Clients are constructed through Ktor's engine-factory
-overload so closing a client also closes its owned engine; tests verify both jobs
-complete. Future authenticated/update traffic must use an
-appropriate separate policy/client; never broaden a shared client's credentials.
-Room/DataStore are not part of this slice; cached metadata is lost on process exit.
+### Navigation and feature entry points
 
-Screen features are split by responsibility. The old `:feature:browse` is renamed
-to `:feature:home` including package, resource namespace, Screen contracts, DI,
-navigation, tests, and CI task/report paths. Create search/details/library/settings
-modules when those features land, not empty data/domain/presentation module trees.
+Feature presentation exposes typed keys, generated serializers, and entry registration.
+`ReAnimeNavigationRoot` owns independent saveable stacks for Home, Search, Library,
+and Settings, with one `NavDisplay` and per-stack saveable-state and ViewModel-store
+decorators. `AppSerializers` combines feature and app serializers for restoration;
+`ReAnimeEntries` connects callbacks. Bottom tabs appear at each root. Back pops the
+active stack, returns from the other tab roots to Home, and exits from the Home root.
+Search and Library are app-owned landing screens until their features are implemented.
+
+The design system provides dark theme tokens and a shared loading wave. Five full-height
+columns, each about one fifth of the placeholder's width, brighten and fade in sequence.
+A single phase is read during drawing; each skeleton clips the wave to its shape.
+With animations disabled, placeholders stay static. Existing content stays visible
+during refresh, with a compact sweep bar and loading semantics.
+
+For example, Home reports an anime ID and mirror identity. The app pushes
+`AnimeDetailsKey`; its entry validates both values before resolving the entry-scoped
+Details ViewModel. The ViewModel calls the two domain repository interfaces; the data
+adapter calls the Re:ANIME source using the injected catalogue transport. Results return
+as domain models, enter pure state transitions, and render through Compose. Route names
+and fields stay compatible with the prior keys; malformed IDs or unknown mirrors go to
+the app's invalid-destination UI without resolving a ViewModel or starting a request.
 
 ## 5. MVI presentation contract
 
@@ -270,7 +286,8 @@ Keep external response details out of these contracts where possible.
   and media-host credential contexts. Sharing a transport does not justify
   sharing authorization or domain cookies.
 - Validate URLs and redirect destinations before attaching credentials.
-- Fetch HTML through Ktor, parse with Ksoup core, and map to app models.
+- Fetch HTML through Ktor, parse with Ksoup core into source records, and map
+  those records to domain models in feature data.
 - Prefer confirmed permitted JSON APIs; do not mistake bootstrap JavaScript
   object syntax for JSON or execute arbitrary scripts.
 - Parser fixture tests are deterministic; live health probes are opt-in/scheduled,
@@ -283,20 +300,25 @@ automatic fallback for safe requests only. Persist source IDs independently of
 the base URL, do not forward credentials between domains blindly, and distinguish
 domain/API/media-host failure. A remotely updated signed mirror registry is deferred.
 
+Settings persists the user-selected mirror; Home observes it through a read-only
+shared domain contract and cancels any superseded request. Already-open details use
+their route's fixed mirror. A local preference read failure preserves the current Home
+mirror (CZ on cold start), while Settings shows the read failure and retries locally.
+
 ### Details and episode-metadata slice
 
-- `AnimeRequest` contains the source anime ID and a fixed mirror enum. The app's
+- `AnimeRequest` contains the source anime ID and a fixed mirror enum. Details'
   serializable `AnimeDetailsKey` stores only the ID and mirror name. Unknown mirror
-  names produce a safe destination error; invalid IDs fail before any request.
+  names or invalid IDs produce a safe destination error before any request.
 - Home navigation callbacks pass identifiers to the app composition root. Home
   and details do not depend on each other. Navigation 3 entry decorators scope
   ViewModels/saveable state; the details ViewModel additionally uses a route-derived
   key. Immediate duplicate pushes and popping the root entry are guarded.
-- `AnimeDetailsRepository` and `EpisodeRepository` are separate core contracts,
-  adapted by DefaultAnimeRepository in the data layer. The adapter intentionally
-  does not add another cache in this milestone; each new details entry fetches two
+- `AnimeDetailsRepository` and `EpisodeRepository` are separate Details domain
+  contracts, implemented by `DefaultAnimeRepository` in Details data. The adapter
+  does not cache metadata; each new details entry fetches two
   pages. ViewModel state retains results across rotation. Home's existing five-minute
-  cache remains unchanged; durable data still awaits Room/DataStore.
+  cache remains in memory; durable catalogue and library data still await Room.
 - The details source requests `/anime/{id}`; the episode source requests
   `/watch/{id}?ep=1` only to read server-rendered listing metadata. No player,
   JavaScript, embed, stream URL, or third-party media host is loaded/executed.
@@ -322,16 +344,17 @@ domain/API/media-host failure. A remotely updated signed mirror registry is defe
 
 ### Error taxonomy
 
-Use the common `com.reanime.core.model.result.Result<out D, out E : Error>`:
+Use the common `com.reanime.core.domain.result.Result<out D, out E : Error>`:
 
 - `Result.Success(data)` and `Result.Failure(error)` are the only outcome variants.
 - `Error` is a public marker interface, not Throwable. It stays open so domain
   modules can implement it with enums/sealed types. There is no catch-all message
   string, stack trace, or network implementation dependency on this contract.
-- CatalogueError, DetailsError, and EpisodeError implement Error. NetworkError is a sealed transport-level Error
-  with connection/timeout/invalid-request/response/size cases and an HTTP status
-  variant. A source maps these into domain-owned catalogue failures.
-- Repositories/sources/parsers return domain-appropriate results such as
+- `NetworkError` is a sealed transport error with connection, timeout, request,
+  response, size, and HTTP status variants. The source maps it into
+  `ReAnimeSourceError`. Feature data maps source errors into `CatalogueError`,
+  `DetailsError`, or `EpisodeError` as appropriate.
+- Repositories return domain outcomes such as
   `Result<CatalogueHome, CatalogueError>`, `Result<AnimeDetails, DetailsError>`, and
   `Result<EpisodeListing, EpisodeError>`. There are no separate result hierarchies
   or compatibility aliases per feature.
@@ -482,22 +505,14 @@ wholesale:
 - Only introduce conventions actually needed; Room/network conventions land with
   their implementing modules. Do not copy template alpha dependencies or wallet logic.
 
-Initial compatibility baseline: Gradle 9.4.1, AGP 9.2.1, Kotlin 2.3.0, JDK 21,
-compile/target API 36, minimum API 26, and Compose BOM 2026.03.00. Kotlin aligns
-with this Gradle version's embedded Kotlin for convention compilation. These are
-explicit compatible choices, not a claim that every dependency is the newest release.
-This describes the earlier verified baseline, not the current catalog. The current
-baseline uses Gradle 9.9.1, AGP 9.5.1, Kotlin 2.4.21, Compose BOM 2026.09.00,
-build JDK 21, compilation toolchain 17, compile SDK 37.0, target SDK 36, and
-minimum SDK 26. Runtime/toolchain JDKs are intentionally separate catalog settings.
-The wrapper distribution checksum is restored and setup-gradle validates official
-wrapper JAR checksums. The existing official wrapper JAR need not have the same
-version as its selected distribution.
+JDK 17 is the sole Gradle runtime, build-logic toolchain, compilation target, and
+JVM test runtime. The version catalog pins the tools, compile SDK 37.1, target
+SDK 36, and min SDK 26. The wrapper pins its distribution checksum; CI also
+validates the wrapper JAR. The daemon JVM criteria pin major version 17. Compose
+and Coil declare API 37.1 as their minimum compile SDK.
 
-Stable Detekt 1.23.8 runs as an isolated CLI for syntax-only checks, avoiding its
-older Gradle/AGP integration and compiler classpath conflicts. It does not provide
-current Kotlin compiler type-resolution checks; compiler and Android Lint checks remain required.
-Re-evaluate this integration when a compatible stable Detekt plugin is available.
+ktlint and Detekt run through the Gradle build. Kotlin compilation and Android Lint
+remain required for compiler and Android API checks.
 
 - Gradle wrapper, Kotlin DSL, centralized repositories, version catalog, and
   compatible pinned toolchain/JDK.
@@ -535,13 +550,12 @@ Current workflow improvements:
   using an environment variable, not untrusted shell interpolation.
 - A dependent Android job reads validated catalog values before Gradle setup;
   explicitly installs command-line tools/licenses and the canonical SDK package
-  (`platforms;android-37.0`, not nonexistent `platforms;android-37`).
+  (`platforms;android-37.1`, not `platforms;android-37`).
 - Override `setup-android@v3`'s package list with `platform-tools`. Its default
   `tools platform-tools` requests an obsolete `tools` package and caused GitHub
   job `134816321387` to fail before Gradle. A workflow regression test guards the
   explicit override; the compile platform is still installed in the next step.
-- Both JDKs are installed; the build runtime is last/active, and Gradle receives
-  the toolchain environment-variable names for deterministic discovery.
+- CI installs a single JDK 17 from the validated version catalog setting.
 - Checksum-pinned wrapper distribution, wrapper-JAR validation, major-version action tags,
   read-only contents permission, and cache writes restricted to `main` pushes.
 - `verifyFoundation` checks every current Android module's debug unit-test task,
@@ -622,10 +636,8 @@ release, not a forced downgrade. Document revocation/withdrawal and key-rotation
 Do not interpret the milestone list as existing functionality. Update status with
 actual evidence as implementation proceeds.
 
-### Current implementation evidence
+### Earlier foundation verification
 
-- Modules present: `:app`, `:core:model`, `:core:network`, `:core:data`, `:core:designsystem`,
-  `:source:reanime`, `:feature:home`, `:feature:details`, and the included build's `:convention` module.
 - Native home rows, manual mirror controls, loading/refresh/error states, Coil
   artwork wiring, and cancellation-safe MVI. Home cards open native details and
   episode metadata; they are not playback buttons. Search/playback/downloads remain pending.
@@ -709,6 +721,22 @@ actual evidence as implementation proceeds.
   of these new interactions. No media host, iframe, JavaScript, or video was executed.
 - No changes have been published by this milestone; a new hosted run is required
   after a later authorized commit/push.
+
+### Feature-layer and Java 17 migration verification
+
+- On JDK 17, Gradle 9.8.1 and AGP 9.4.1 passed `verifyFoundation verifyRelease`,
+  ktlint, Detekt, and Android/JVM lint with compile SDK 37.1. Debug and unsigned
+  minified release APKs assembled. ReAnime class files use Java 17 bytecode.
+- **73 Kotlin/JVM tests** and **13 CI-helper tests** passed locally. The app tests
+  use the production Koin module list and the combined navigation serializer
+  configuration. Transport fixtures verify the source flow without live requests.
+  `verifyModuleDependencies` rejected a test-only Home presentation → data edge.
+- The API 37 emulator loaded live home cards, artwork, details, and episodes.
+  Smoke testing covered CZ/BZ selection, About, separate title entries, toolbar/system
+  and edge-gesture back, rotation, Details route and episode-filter restoration after
+  process death, and an offline-refresh failure followed by a successful retry.
+  This did not validate physical phones, full predictive-back animation behavior,
+  playback, or offline media. Hosted CI for this migration has not run yet.
 
 ## 14. Decisions still required
 

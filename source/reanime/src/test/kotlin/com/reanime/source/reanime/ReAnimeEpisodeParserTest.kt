@@ -1,17 +1,14 @@
 package com.reanime.source.reanime
 
-import com.reanime.core.model.anime.AnimeRequest
-import com.reanime.core.model.anime.EpisodeError
-import com.reanime.core.model.anime.EpisodeLanguage
-import com.reanime.core.model.catalogue.CatalogueMirror
-import com.reanime.core.model.result.Result
+import com.reanime.core.domain.model.catalogue.CatalogueMirror
+import com.reanime.core.domain.result.Result
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReAnimeEpisodeParserTest {
-    private val request = AnimeRequest("moon-garden-abc123", CatalogueMirror.CZ)
+    private val request = ReAnimeRequest("moon-garden-abc123", CatalogueMirror.CZ)
     private val parser = ReAnimeEpisodeParser()
 
     @Test
@@ -19,7 +16,7 @@ class ReAnimeEpisodeParserTest {
         val result = parser.parse(episodeFixture(), request) as Result.Success
         assertEquals(listOf("0", "1", "2.5"), result.data.episodes.map { it.number })
         assertEquals("The garden opens", result.data.episodes[1].title)
-        assertEquals(setOf(EpisodeLanguage.SUB, EpisodeLanguage.DUB), result.data.episodes[1].languages)
+        assertEquals(setOf(ReAnimeEpisodeLanguage.SUB, ReAnimeEpisodeLanguage.DUB), result.data.episodes[1].languages)
         assertEquals("JUL 1, 2026", result.data.episodes[1].aired)
         assertTrue(result.data.isPartial)
         assertEquals(4, result.data.reportedCount)
@@ -32,14 +29,17 @@ class ReAnimeEpisodeParserTest {
         val result = parser.parse(html, request) as Result.Success
         assertTrue(result.data.episodes.isEmpty())
         assertFalse(result.data.isPartial)
-        assertEquals(Result.Failure(EpisodeError.LAYOUT_CHANGED), parser.parse(html.replace(">0<", ">4<"), request))
+        assertEquals(
+            Result.Failure(ReAnimeSourceError.LAYOUT_CHANGED),
+            parser.parse(html.replace(">0<", ">4<"), request)
+        )
     }
 
     @Test
     fun `unknown structure or another anime is not an empty success`() {
-        assertEquals(Result.Failure(EpisodeError.LAYOUT_CHANGED), parser.parse("<main></main>", request))
+        assertEquals(Result.Failure(ReAnimeSourceError.LAYOUT_CHANGED), parser.parse("<main></main>", request))
         assertEquals(
-            Result.Failure(EpisodeError.IDENTITY_MISMATCH),
+            Result.Failure(ReAnimeSourceError.IDENTITY_MISMATCH),
             parser.parse(
                 episodeFixture().replace(
                     "https://reanime.cz/watch/moon-garden-abc123",
@@ -70,7 +70,7 @@ class ReAnimeEpisodeParserTest {
     @Test
     fun `challenge is exposed as access blocked`() {
         assertEquals(
-            Result.Failure(EpisodeError.ACCESS_BLOCKED),
+            Result.Failure(ReAnimeSourceError.ACCESS_BLOCKED),
             parser.parse("<form id='challenge-form'></form>", request)
         )
     }
@@ -78,7 +78,7 @@ class ReAnimeEpisodeParserTest {
     @Test
     fun `a reported total smaller than the parsed list is rejected`() {
         assertEquals(
-            Result.Failure(EpisodeError.LAYOUT_CHANGED),
+            Result.Failure(ReAnimeSourceError.LAYOUT_CHANGED),
             parser.parse(episodeFixture().replace("<span>4</span>", "<span>2</span>"), request)
         )
     }
