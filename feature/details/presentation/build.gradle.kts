@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.feature.details.domain)
     implementation(libs.navigation3.runtime)
     implementation(libs.serialization.core)
+    implementation(libs.compose.animation.core)
     implementation(libs.compose.material3)
     implementation(libs.compose.foundation)
     implementation(libs.lifecycle.runtime.compose)

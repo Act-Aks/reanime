@@ -243,6 +243,8 @@ A single phase is read during drawing; each skeleton clips the wave to its shape
 With animations disabled, placeholders stay static. Home and Details share a
 Material pull-to-refresh overlay with themed colors and an accessibility action.
 Existing cards stay visible during refresh, with a themed sweep over dimmed artwork.
+Details extends its artwork behind the status bar and pins an elevated back action.
+The pinned toolbar shows the title once the hero passes behind it.
 Home leads with a full-width pager of up to five distinct titles with artwork. It loops
 through those titles and pauses auto-advance offscreen, during interaction and refresh,
 and when the system animation scale is zero.
